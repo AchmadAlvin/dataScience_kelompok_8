@@ -247,7 +247,7 @@ Detail kode eksekusi dan analisis residual tersedia pada [`notebooks/03_model_de
 
 #### 6.1.2 Hypothesis Space & Inductive Bias
 - **Model Family / Arsitektur:** *Non-parametric persistence heuristic* (model deterministik tanpa parameter bobot bebas).
-- **Hypothesis Space ($\mathcal{H}$):** $\mathcal{H} = \{ f(x_t) = x_{t, \text{dengue\_prev\_known}} \}$ (*singleton*, dimensi VC = 0). Model sepenuhnya mengabaikan seluruh **38 fitur cuaca harian, *rolling* cuaca 7–60 hari, dan kalender**.
+- **Hypothesis Space ($\mathcal{H}$):** $\mathcal{H} = \lbrace f(x_t) = y_{m-1} \rbrace$ (*singleton*, dimensi VC = 0, memetakan kolom `dengue_prev_known`). Model sepenuhnya mengabaikan seluruh **38 fitur cuaca harian, *rolling* cuaca 7–60 hari, dan kalender**.
 - **Inductive Bias / Asumsi:** Mengasumsikan tingkat kasus DBD statis selama 3 bulan antara bulan laporan terakhir ($m-1$) dan bulan target ($m+2$).
 - **Implikasi terhadap Data:** Mengalami **keterlambatan fase 3 bulan** saat perubahan musim dan lonjakan kasus, sehingga menjadi justifikasi perlunya model multivariat berbasis cuaca (**XGBoost** & **LSTM**).
 
