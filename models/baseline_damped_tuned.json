@@ -1,0 +1,6 @@
+{
+  "model_type": "DampedPersistenceRegressor",
+  "best_alpha": 0.4,
+  "train_mean": 718.6199,
+  "lag_column": "dengue_prev_known"
+}

@@ -276,6 +276,23 @@ Evaluasi dilakukan secara ketat pada **Validation Set (`791` baris harian / `26`
 2. Analisis residual memperlihatkan keterlambatan fase 3 bulan yang ekstrem: *overestimation* hingga **`-960,0` kasus** pada target `2020-06` (aktual `350,0` vs prediksi `1.310,0`) saat kasus turun akibat PSBB COVID-19, dan *underestimation* hingga **`+600,0` kasus** pada target `2022-05` (aktual `1.055,0` vs prediksi `455,0`) saat kasus melonjak.
 3. Kesenjangan besar ini memberi landasan empiris yang kuat bagi **Model 2 (XGBoost Regressor)** dan **Model 3 (LSTM)** untuk memanfaatkan **38 fitur cuaca harian & *rolling* 7–60 hari** guna mengantisipasi lonjakan DBD 2 bulan lebih awal.
 
+#### 6.1.6 Audit Cross-Validation & Eksperimen Tuning Varian Baseline (Minggu 4)
+
+Detail kode dan kurva tuning baseline tersedia pada [`notebooks/04_tuning_baseline_ml.ipynb`](notebooks/04_tuning_baseline_ml.ipynb). Karena Model 1 utama (*Naive Persistence*, $\alpha=1,0$) memiliki `0` parameter belajar ($d_{VC}=0$), dilakukan audit `TimeSeriesSplit(n_splits=5, gap=60)` pada `train.csv` sekaligus eksperimen `GridSearchCV` pada dua varian baseline sederhana:
+
+| Varian Model Baseline | Konfigurasi / Tuning | 5-Fold CV RMSE | Train R² | Val MAE | Val RMSE | Val R² |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **1. Naive Persistence Asli** | `alpha = 1,0` (tanpa parameter) | `665,36 ± 349,32` | `-0,3911` | **`244,91`** | `357,55` | `-0,4102` |
+| **2. Damped Persistence (Tuned)** | `GridSearchCV` (`alpha = 0,40`) | `561,41 ± 246,10` | `0,1248` | `307,20` | **`356,46`** | **`-0,4017`** |
+| **3. Ridge Cuaca (Sebelum Tuning)** | `ridge__alpha = 1,0` (`38` fitur cuaca) | `692,19 ± 155,35` | `0,5032` | `739,95` | `843,51` | `-6,8485` |
+| **4. Ridge Cuaca (Tuned CV)** | `GridSearchCV` (`ridge__alpha = 7.500`) | **`545,07 ± 224,51`** | `0,3471` | `476,36` | `553,37` | `-2,3778` |
+
+![Kurva Tuning Baseline](reports/figures/fig_13_baseline_tuning_curves.png)
+
+![Perbandingan RMSE Baseline Sebelum vs Sesudah Tuning](reports/figures/fig_14_baseline_tuning_comparison.png)
+
+- **Temuan:** Tuning $\alpha = 0,40$ pada *Damped Persistence* memangkas CV RMSE sebesar `15,6%`, namun pada `val.csv` (masa COVID-19) penarikan ke rata-rata latih menaikkan MAE ke `307,20`. Pada pembanding linear multivariat (`Ridge`), regularisasi L2 optimal `alpha = 7.500` mengatasi multikolinearitas fitur *rolling* dan menurunkan `Val RMSE` sebesar **`34,4%`** (dari `843,51` menjadi `553,37`).
+
 ### 6.2 Model 2 — ML / Advanced Model
 
 Detail perancangan, implementasi, *hyperparameter tuning*, dan evaluasi model Machine Learning lanjutan pada **skema dataset harian (`3.653 / 791 / 762` baris, `38` fitur cuaca, target `target_dengue_m2`)** tersedia pada [`notebooks/03_model_design_advanced_ml.ipynb`](notebooks/03_model_design_advanced_ml.ipynb).
@@ -392,18 +409,21 @@ project/
 │   ├── 02_data_preparation.ipynb       # [L] Data Preparation (Bab 5.1-5.4)
 │   ├── 03_model_design_baseline_ml.ipynb # [M] Model 1 - Baseline (Bab 6.1)
 │   ├── 03_model_design_advanced_ml.ipynb # [M] Model 2 - Advanced XGBoost (Bab 6.2)
+│   ├── 04_tuning_baseline_ml.ipynb       # [O] Audit CV & Tuning Varian Baseline (Bab 6.1.6)
 │   └── 04_tuning_advanced_ml.ipynb       # [O] Tuning CV & Overfitting Control XGBoost (Bab 6.2.4-6.2.5)
 ├── src/
 │   └── build_dataset.py       # Skrip integrasi & unduh fallback dataset
 ├── models/
 │   ├── .gitkeep
 │   ├── baseline_model.pkl              # Artefak model baseline terlatih (Bab 6.1)
+│   ├── baseline_damped_tuned.json      # Konfigurasi JSON baseline damped tuned
+│   ├── baseline_ridge_tuned.pkl        # Artefak model Ridge linear baseline tuned
 │   ├── xgboost_best.pkl                # Artefak model XGBoost awal/validasi (Bab 6.2)
 │   ├── xgboost_best.json               # Konfigurasi JSON model XGBoost (Bab 6.2)
 │   ├── xgboost_cv_tuned.pkl            # Artefak model XGBoost CV optimal (Bab 6.2.4)
 │   └── xgboost_cv_tuned.json           # Konfigurasi JSON model XGBoost CV optimal
 ├── reports/
-│   └── figures/               # Grafik PNG hasil eksekusi notebook (fig_01 - fig_12)
+│   └── figures/               # Grafik PNG hasil eksekusi notebook (fig_01 - fig_14)
 ├── .gitignore
 ├── requirements.txt
 └── README.md
@@ -424,6 +444,7 @@ project/
    - `notebooks/02_data_preparation.ipynb`
    - `notebooks/03_model_design_baseline_ml.ipynb`
    - `notebooks/03_model_design_advanced_ml.ipynb`
+   - `notebooks/04_tuning_baseline_ml.ipynb`
    - `notebooks/04_tuning_advanced_ml.ipynb`
 
 ---

@@ -1,0 +1,71 @@
+{
+  "cv_scheme": "TimeSeriesSplit(n_splits=5, gap=60)",
+  "naive_persistence": {
+    "alpha": 1.0,
+    "cv_rmse_mean": 665.3587,
+    "cv_rmse_std": 349.3215,
+    "train": {
+      "MAE": 471.1642,
+      "RMSE": 711.3889,
+      "R2": -0.3911,
+      "MAPE": 101.861
+    },
+    "val": {
+      "MAE": 244.914,
+      "RMSE": 357.5499,
+      "R2": -0.4102,
+      "MAPE": 132.4796
+    }
+  },
+  "damped_persistence_tuned": {
+    "best_alpha": 0.4,
+    "cv_rmse_mean": 561.415,
+    "cv_rmse_std": 246.1008,
+    "train": {
+      "MAE": 403.847,
+      "RMSE": 564.2612,
+      "R2": 0.1248,
+      "MAPE": 125.4679
+    },
+    "val": {
+      "MAE": 307.1976,
+      "RMSE": 356.4644,
+      "R2": -0.4017,
+      "MAPE": 272.5515
+    }
+  },
+  "ridge_default": {
+    "alpha": 1.0,
+    "cv_rmse_mean": 692.1889,
+    "cv_rmse_std": 155.3543,
+    "train": {
+      "MAE": 307.4748,
+      "RMSE": 425.1076,
+      "R2": 0.5032,
+      "MAPE": 85.9395
+    },
+    "val": {
+      "MAE": 739.9491,
+      "RMSE": 843.5068,
+      "R2": -6.8485,
+      "MAPE": 558.3914
+    }
+  },
+  "ridge_tuned": {
+    "best_alpha": 7500.0,
+    "cv_rmse_mean": 545.0691,
+    "cv_rmse_std": 224.511,
+    "train": {
+      "MAE": 332.7282,
+      "RMSE": 487.3563,
+      "R2": 0.3471,
+      "MAPE": 82.3243
+    },
+    "val": {
+      "MAE": 476.3561,
+      "RMSE": 553.3681,
+      "R2": -2.3778,
+      "MAPE": 388.5975
+    }
+  }
+}
