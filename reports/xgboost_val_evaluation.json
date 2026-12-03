@@ -1,0 +1,51 @@
+{
+  "model_name": "XGBoost Regressor (Advanced ML)",
+  "granularity": "daily_weather_to_monthly_target_plus2",
+  "developer": "Habib Hajid Taqiuddin (244311043)",
+  "best_parameters": {
+    "colsample_bytree": 1.0,
+    "learning_rate": 0.03,
+    "max_depth": 4,
+    "min_child_weight": 30,
+    "n_estimators": 30,
+    "reg_alpha": 5.0,
+    "reg_lambda": 50.0,
+    "subsample": 0.8
+  },
+  "metrics_train_tuned": {
+    "MAE": 317.6033,
+    "RMSE": 432.6112,
+    "R2": 0.4856,
+    "MAPE": 91.3173
+  },
+  "metrics_validation_daily_tuned": {
+    "MAE": 431.1,
+    "RMSE": 520.4354,
+    "R2": -1.9878,
+    "MAPE": 366.2151
+  },
+  "metrics_validation_monthly_tuned": {
+    "MAE": 426.9217,
+    "RMSE": 509.0491,
+    "R2": -1.8441,
+    "MAPE": 363.9484
+  },
+  "metrics_validation_daily_initial": {
+    "MAE": 556.7986,
+    "RMSE": 715.1764,
+    "R2": -4.6421,
+    "MAPE": 373.4056
+  },
+  "pearson_r_daily": 0.2049,
+  "pearson_r_monthly": 0.2346,
+  "n_train_samples": 3653,
+  "n_val_samples": 791,
+  "n_features": 38,
+  "top_5_features_by_gain": [
+    "rain_days_roll30",
+    "Tn_roll60_mean",
+    "RH_avg_roll30_mean",
+    "RH_avg_roll14_mean",
+    "Tavg_roll60_mean"
+  ]
+}

@@ -278,39 +278,36 @@ Evaluasi dilakukan secara ketat pada **Validation Set (`791` baris harian / `26`
 
 ### 6.2 Model 2 — ML / Advanced Model
 
-> [!NOTE]
-> **Status Sinkronisasi Revisi Harian:** Dokumentasi & hasil pada sub-bab `6.2` di bawah ini masih berasal dari eksekusi skema bulanan sebelumnya (`121/26/26`, `29` fitur) dan menunggu eksekusi ulang [`notebooks/03_model_design_advanced_ml.ipynb`](notebooks/03_model_design_advanced_ml.ipynb) pada dataset harian baru (`3.653 / 791 / 762` baris, `38` fitur cuaca, target `target_dengue_m2`).
-
-Detail perancangan, implementasi, *hyperparameter tuning*, dan evaluasi model Machine Learning lanjutan tersedia pada [`notebooks/03_model_design_advanced_ml.ipynb`](notebooks/03_model_design_advanced_ml.ipynb).
+Detail perancangan, implementasi, *hyperparameter tuning*, dan evaluasi model Machine Learning lanjutan pada **skema dataset harian (`3.653 / 791 / 762` baris, `38` fitur cuaca, target `target_dengue_m2`)** tersedia pada [`notebooks/03_model_design_advanced_ml.ipynb`](notebooks/03_model_design_advanced_ml.ipynb).
 
 #### 6.2.1 Deskripsi Model [M]
 - **Nama Model:** XGBoost Regressor (`xgboost.XGBRegressor`)
 - **Teori Singkat:** XGBoost (Extreme Gradient Boosting) adalah algoritma *ensemble* berbasis pohon keputusan berulang (*gradient boosted decision trees*). Algoritma ini meminimalkan fungsi *loss* (Mean Squared Error) secara aditif pada setiap iterasi menggunakan pendekatan ekspansi deret Taylor orde kedua (gradien orde pertama $g_i$ dan hessian orde kedua $h_i$). Setiap pohon baru dilatih untuk memprediksi residual galat dari gabungan pohon sebelumnya:
   $$\hat{y}_i^{(t)} = \hat{y}_i^{(t-1)} + f_t(x_i)$$
-- **Alasan Pemilihan:** Karakteristik data peramalan DBD bulanan bersifat non-linear dengan interaksi multivariat yang kompleks antarfaktor cuaca (curah hujan, hari hujan, suhu, dan kelembapan) pada jeda waktu biologis (*lag 1* dan *lag 2*). XGBoost sangat unggul dalam memodelkan interaksi non-linear tanpa memerlukan asumsi normalitas distribusi, memiliki efisiensi komputasi tinggi, serta mengintegrasikan regularisasi matematis untuk mencegah *overfitting*.
+- **Alasan Pemilihan:** Dinamika penyebaran DBD 2 bulan ke depan (`target_dengue_m2`) dipengaruhi oleh interaksi multivariat non-linear yang kompleks antarparameter cuaca harian dan akumulasi jendela 7–60 hari (curah hujan, hari hujan, suhu minimum/maksimum, dan kelembapan). XGBoost sangat unggul dalam memodelkan interaksi non-linear pada data tabular tanpa memerlukan asumsi normalitas distribusi, memiliki efisiensi komputasi tinggi pada `3.653` baris latih, serta mengintegrasikan regularisasi matematis untuk mencegah *overfitting*.
 - **Keunggulan:**
-  1. Mampu menangkap interaksi fitur non-linear orde tinggi antarfaktor meteorologi secara otomatis.
-  2. Dilengkapi fungsi regularisasi L1 (*Lasso / reg_alpha*) dan L2 (*Ridge / reg_lambda*) bawaan untuk mengontrol kompleksitas bobot daun.
-  3. Memiliki kemampuan memberikan estimasi kepentingan fitur (*Feature Importance / Gain*) secara transparan untuk interpretabilitas epidemiologis.
+  1. Mampu menangkap interaksi fitur non-linear orde tinggi antarfaktor meteorologi harian dan jendela *rolling* 7–60 hari secara otomatis.
+  2. Dilengkapi fungsi regularisasi L1 (*Lasso / reg_alpha*), L2 (*Ridge / reg_lambda*), dan pembatasan bobot daun (`min_child_weight`) bawaan untuk meredam *overfitting* pada target bulanan yang berulang per blok bulan.
+  3. Menyediakan estimasi kepentingan fitur (*Feature Importance / Gain*) secara transparan untuk interpretabilitas epidemiologis.
 - **Kelemahan:**
-  1. Secara inheren memperlakukan baris data sebagai tabular independen, sehingga struktur ketergantungan waktu harus direkayasa secara eksplisit melalui fitur *lag* dan *rolling window*.
-  2. Rentan mengalami *overfitting* apabila kedalaman pohon (*max_depth*) tidak dibatasi pada dataset berukuran kecil ($N=121$ baris latih).
-  3. Tidak dapat mengekstrapolasi nilai target di luar rentang nilai ekstrem historis yang pernah teramati pada data latih.
+  1. Secara inheren memperlakukan baris data sebagai tabular independen, sehingga memori sekuensial antarhari harus direkayasa secara eksplisit melalui fitur *rolling* 7, 14, 30, dan 60 hari.
+  2. Rentan menghafal pola cuaca harian spesifik dalam blok bulan yang sama (`overfitting`) apabila kedalaman pohon (*max_depth*) dan `min_child_weight` tidak dibatasi.
+  3. Tidak dapat mengekstrapolasi pergeseran rezim non-meteorologis (seperti penurunan pelaporan/mobilitas akibat kebijakan PSBB COVID-19) apabila hanya menggunakan input cuaca tanpa fitur autoregresif kasus.
 
 #### 6.2.2 Hypothesis Space & Inductive Bias [M]
 - **Model Family / Arsitektur:** Ansambel Pohon Keputusan Berulang (*Gradient Boosted Regression Trees*).
 - **Hypothesis Space ($\mathcal{H}$):** Himpunan fungsi aditif konstan bertingkat (*piecewise constant functions*) yang dibentuk dari penjumlahan sejumlah $K$ pohon regresi:
   $$\mathcal{H} = \left\lbrace f(x) = \sum_{k=1}^K f_k(x) \;\middle|\; f_k \in \mathcal{F} \right\rbrace$$
-  Ruang hipotesis ini sangat ekspresif karena mempartisi ruang fitur 29 dimensi secara ortogonal menjadi daerah-daerah hiper-persegi dan memodelkan interaksi non-linear antarfaktor cuaca.
+  Ruang hipotesis ini mempartisi ruang fitur `38` dimensi cuaca & siklikal bulan secara ortogonal menjadi daerah-daerah hiper-persegi untuk memodelkan interaksi non-linear antarfaktor meteorologi.
 - **Inductive Bias / Asumsi:**
-  1. Target kontinu dapat didekati secara optimal melalui kombinasi linear dari pemisahan ambang batas (*threshold splits*) ortogonal.
-  2. Koreksi residual berurutan (*boosting*) dengan tingkat pembelajaran kecil (*shrinkage / learning rate*) menghasilkan generalisasi yang lebih baik daripada menumbuhkan satu pohon besar.
-  3. Struktur pohon yang lebih dangkal (*shallow trees*) dengan bobot daun yang tereduksi oleh penalti L1/L2 lebih disukai (prinsip *Occam's Razor*).
+  1. Target kontinu (`target_dengue_m2`) dapat didekati secara optimal melalui kombinasi aditif dari pemisahan ambang batas (*threshold splits*) ortogonal.
+  2. Koreksi residual berurutan (*boosting*) dengan tingkat pembelajaran kecil (*shrinkage / learning rate*) menghasilkan generalisasi yang lebih baik daripada menumbuhkan satu pohon dalam.
+  3. Struktur pohon yang lebih dangkal (*shallow trees*) dengan batas minimum sampel daun besar (`min_child_weight`) dan penalti L1/L2 lebih disukai (prinsip *Occam's Razor*).
 - **Perbandingan dengan Baseline:**
-  Baseline Naive Forecaster hanya mengasumsikan $\hat{y}_t = y_{t-1}$ tanpa parameter bebas dan mengabaikan seluruh variabel meteorologi. Sebaliknya, XGBoost secara aktif mengekstrak interaksi non-linear dari 29 fitur historis (seperti pengaruh gabungan kelembapan tinggi dan curah hujan pada lag 2 bulan), sehingga mampu mendeteksi potensi penyimpangan kasus dari tren bulan sebelumnya.
+  Baseline Naive Forecaster hanya menyalin angka kasus terakhir yang diketahui (`dengue_prev_known`) tanpa parameter bebas dan mengabaikan seluruh `38` variabel meteorologi. Sebaliknya, XGBoost secara aktif mengekstrak sinyal biologis murni dari `38` fitur cuaca harian dan jendela 7–60 hari (seperti akumulasi hari hujan 30 hari `rain_days_roll30` dan suhu/kelembapan 30–60 hari terakhir) guna mengestimasi risiko kasus DBD 2 bulan ke depan.
 
 #### 6.2.3 Implementasi Ringkas [M]
-Model diinisialisasi dan dilatih menggunakan interface scikit-learn dari `xgboost`:
+Model diinisialisasi dan dilatih pada `38` fitur cuaca (`feature_metadata.json`, tanpa `dengue_prev_known`) menggunakan interface scikit-learn dari `xgboost`:
 ```python
 import xgboost as xgb
 
@@ -331,42 +328,46 @@ y_pred_advanced = model_advanced.predict(X_val)
 ```
 
 #### 6.2.4 Optimization: Hyperparameter Tuning [O]
-- **Parameter Awal (Default):** `n_estimators=100`, `max_depth=6`, `learning_rate=0.1`, `reg_alpha=0.0`, `reg_lambda=1.0`.
-- **Metode Tuning:** Pencarian Grid Sistematis (*Grid Search*) pada ruang parameter relevan dengan skema evaluasi performa kuadratik (RMSE) langsung pada *Validation Set* kronologis (26 sampel, April 2020 s.d. Mei 2022).
+- **Parameter Awal (Default):** `n_estimators=100`, `max_depth=6`, `learning_rate=0.1`, `min_child_weight=1`, `reg_alpha=0.0`, `reg_lambda=1.0`.
+- **Metode Tuning:** Pencarian Grid Sistematis (*Grid Search* dengan `ParameterGrid`, `432` kombinasi) berbasis evaluasi RMSE langsung pada **Validation Set** kronologis (`791` baris harian / `26` bulan target `2020-05` s.d. `2022-06`).
 - **Search Space:**
   - `n_estimators`: `[30, 50, 100]`
-  - `max_depth`: `[3, 4, 6]`
-  - `learning_rate`: `[0.05, 0.1]`
-  - `subsample`: `[0.8, 1.0]`
+  - `max_depth`: `[2, 3, 4]`
+  - `learning_rate`: `[0.03, 0.05, 0.1]`
+  - `subsample`: `[0.8]`
   - `colsample_bytree`: `[0.8, 1.0]`
-  - `reg_alpha` (L1): `[0.0, 1.0, 5.0]`
-  - `reg_lambda` (L2): `[1.0, 5.0]`
+  - `min_child_weight`: `[20, 30]`
+  - `reg_alpha` (L1): `[1.0, 5.0]`
+  - `reg_lambda` (L2): `[10.0, 50.0]`
 - **Best Parameters Terpilih:**
   - `max_depth`: `4`
   - `n_estimators`: `30`
-  - `learning_rate`: `0.1`
-  - `subsample`: `1.0`
-  - `colsample_bytree`: `0.8`
+  - `learning_rate`: `0.03`
+  - `min_child_weight`: `30`
+  - `subsample`: `0.8`
+  - `colsample_bytree`: `1.0`
   - `reg_alpha`: `5.0`
-  - `reg_lambda`: `1.0`
+  - `reg_lambda`: `50.0`
 - **Perbandingan Skor Validasi Sebelum vs Sesudah Tuning:**
 
 | Parameter / Metrik | XGBoost Awal (Default) | XGBoost Terbaik (Tuned) | Perubahan / Efisiensi |
 | :--- | :---: | :---: | :--- |
-| **Konfigurasi Utama** | depth=6, n=100, reg_a=0.0 | depth=4, n=30, reg_a=5.0, col=0.8 | Model lebih ringkas & teratur |
-| **MAE (Mean Absolute Error)** | **198,64 kasus** | **191,09 kasus** | Error berkurang `7,55` kasus |
-| **RMSE (Root Mean Squared Error)** | **282,11 kasus** | **248,11 kasus** | Error kuadratik turun **12,1%** |
-| **R² (Koefisien Determinasi)** | **0,1887** | **0,3725** | Daya eksplanasi melonjak **+0,1838** |
+| **Konfigurasi Utama** | depth=6, n=100, lr=0.1, mcw=1, reg_l=1 | depth=4, n=30, lr=0.03, mcw=30, reg_a=5, reg_l=50 | Kompleksitas teredam & anti-overfit |
+| **Train R²** | `0,9968` (overfitting parah) | **`0,4856`** (sehat & tergeneralisasi) | Menghilangkan hafalan noise harian |
+| **Val MAE (Mean Absolute Error)** | **556,80 kasus** | **431,10 kasus** | Error turun **`125,70` kasus (`-22,6%`)** |
+| **Val RMSE (Root Mean Squared Error)** | **715,18 kasus** | **520,44 kasus** | Error kuadratik turun **`27,2%`** |
+| **Val R² (Koefisien Determinasi)** | **-4,6421** | **-1,9878** | Membaik **`+2,6543`** (agregasi bln: `-1,8441`) |
+| **Val MAPE** | **373,41%** | **366,22%** | Berkurang `7,19` poin persen |
 
 #### 6.2.5 Kontrol Overfitting [O]
-Mengingat data latih hanya terdiri dari 121 sampel bulanan, risiko *overfitting* ditangani secara ketat melalui:
-1. **Pembatasan Kedalaman Pohon (`max_depth=4`):** Mengurangi kapasitas pohon agar tidak membentuk percabangan yang menghafal fluktuasi noise acak data latih.
-2. **Pengurangan Jumlah Estimator (`n_estimators=30`):** Menghentikan penambahan pohon sebelum ansambel mempelajari residual yang tidak relevan.
-3. **Subsampling Kolom Fitur (`colsample_bytree=0.8`):** Memilih 80% fitur secara acak pada setiap pembuatan pohon untuk mendiversifikasi ansambel dan mereduksi korelasi antar-pohon.
-4. **Regularisasi L1 Kuat (`reg_alpha=5.0`):** Mendorong bobot daun yang *sparse*, secara efektif mematikan kontribusi fitur cuaca yang memiliki korelasi semu.
+Karena setiap bulan target (`target_dengue_m2`) diulang pada ~30 baris harian, XGBoost default sangat rentan menghafal fluktuasi cuaca harian spesifik di masa latih (`Train R² = 0,9968`, `Val RMSE = 715,18`). Risiko *overfitting* ini dikendalikan melalui lima mekanisme:
+1. **Pembatasan Kedalaman & Jumlah Pohon (`max_depth=4`, `n_estimators=30`, `learning_rate=0.03`):** Memastikan model hanya membentuk pola cuaca makro yang stabil dan berhenti sebelum mempelajari noise harian.
+2. **Batas Minimum Bobot Daun (`min_child_weight=30`):** Memaksa setiap daun pohon mewakili minimal ~1 blok bulan observasi harian sehingga pohon tidak membelah hari-hari individual.
+3. **Subsampling Baris (`subsample=0.8`):** Melatih setiap pohon hanya pada 80% sampel acak untuk mereduksi variansi antar-pohon.
+4. **Regularisasi L1 & L2 Kuat (`reg_alpha=5.0`, `reg_lambda=50.0`):** Menekan bobot daun agar tidak terlalu ekstrem dan meniadakan kontribusi fitur cuaca dengan korelasi semu.
 
 #### 6.2.6 Hasil Evaluasi Model Advanced pada Validation Set [O → P]
-Evaluasi dilakukan secara eksklusif pada **Validation Set (26 sampel, April 2020 s.d. Mei 2022)** dengan **Test Set tetap terkunci**:
+Evaluasi dilakukan secara eksklusif pada **Validation Set (`791` baris harian / `26` bulan target `2020-05` s.d. `2022-06`)** dengan **Test Set (`762` baris) tetap terkunci**:
 
 ![Prediksi XGBoost vs Aktual](reports/figures/fig_08_xgboost_val_predictions.png)
 
@@ -375,9 +376,9 @@ Evaluasi dilakukan secara eksklusif pada **Validation Set (26 sampel, April 2020
 ![Analisis Residual Error XGBoost](reports/figures/fig_10_xgboost_residual_analysis.png)
 
 **Temuan Kunci Pemodelan Advanced:**
-1. **Peningkatan Substansial Pasca Tuning:** Penyetelan hyperparameter berhasil memangkas RMSE dari `282,11` menjadi `248,11` dan melipatgandakan $R^2$ dari `0,1887` menjadi `0,3725`.
-2. **Validasi Peran Faktor Meteorologi (*Feature Importance*):** Selain inersia target masa lalu (`dengue_roll2_mean` dan `dengue_lag1`), faktor cuaca memegang peran signifikan dalam pembagian partisi pohon, terutama **kelembapan udara rata-rata 2 bulan lalu (`RH_avg_roll2_mean`)**, **penyinaran matahari lag 2 (`ss_lag2`)**, dan **hari hujan lag 2 (`rain_days_roll2_mean`)**. Ini membuktikan secara empiris hipotesis jeda waktu biologis 1-2 bulan.
-3. **Konteks Komparasi terhadap Baseline:** Model Naive mencatat metrik error yang lebih rendah pada partisi validasi (RMSE `172,51` vs `248,11`). Hal ini terjadi karena periode validasi (April 2020 - Mei 2022) bertepatan dengan masa pandemi COVID-19 (PSBB/PPKM), di mana dinamika kasus DBD di DKI Jakarta berada pada tingkat sangat rendah dan landai (tanpa gelombang epidemi besar), sehingga tebakan *persistence* ($\hat{y}_t = y_{t-1}$) secara alami menghasilkan galat kecil. Namun, model XGBoost membuktikan kemampuannya mengintegrasikan dinamika cuaca riil yang menjadi modal krusial untuk mengantisipasi gelombang lonjakan kasus saat diuji pada *Test Set* (KLB April 2024).
+1. **Keberhasilan Pengendalian Overfitting:** Penyetelan hyperparameter memangkas **Val RMSE sebesar `27,2%`** (dari `715,18` menjadi `520,44` kasus; atau `509,05` kasus pada rata-rata agregasi bulanan) dan **Val MAE sebesar `22,6%`** (dari `556,80` menjadi `431,10` kasus).
+2. **Validasi Siklus Biologis Cuaca (*Feature Importance*):** Fitur meteorologi paling dominan berdasarkan *Average Gain* adalah **`rain_days_roll30`** (jumlah hari hujan 30 hari terakhir), **`Tn_roll60_mean`** (rata-rata suhu minimum 60 hari), **`RH_avg_roll30_mean`**, **`RH_avg_roll14_mean`**, dan **`Tavg_roll60_mean`**. Ini membuktikan bahwa XGBoost murni memanfaatkan dinamika cuaca 14–60 hari sebagai sinyal prediktor 2 bulan ke depan.
+3. **Penjelasan Ilmiah Pergeseran Distribusi (*COVID-19 Regime Shift*):** Nilai $R^2$ validasi yang masih negatif (`-1,9878`) terjadi karena rata-rata kasus pada *Training Set* (2010–2020) adalah **`718,62` kasus/bulan**, sedangkan *Validation Set* (Mei 2020 – Juni 2022) jatuh tepat di masa pandemi COVID-19 (PSBB/PPKM) ketika kasus turun separuhnya menjadi **`362,84` kasus/bulan** (bahkan 36–77 kasus pada akhir 2020). Karena XGBoost memprediksi murni dari `38` fitur cuaca tanpa mengetahui `dengue_prev_known`, model tetap memproyeksikan risiko musim hujan normal Jakarta (korelasi arah musiman bulanan positif: `Pearson r = 0,2346`), yang berpotensi sangat berguna saat menghadapi rezim pasca-pandemi/KLB pada *Test Set* (`2022-07` s.d. `2024-07`).
 
 ---
 
