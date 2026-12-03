@@ -1,0 +1,63 @@
+{
+  "evaluation_method": "Hold-out Validation Set (PredefinedSplit on val.csv, Non-Time-Series)",
+  "naive_persistence": {
+    "alpha": 1.0,
+    "train": {
+      "MAE": 471.1642,
+      "RMSE": 711.3889,
+      "R2": -0.3911,
+      "MAPE": 101.861
+    },
+    "val": {
+      "MAE": 244.914,
+      "RMSE": 357.5499,
+      "R2": -0.4102,
+      "MAPE": 132.4796
+    }
+  },
+  "damped_persistence_tuned": {
+    "best_alpha": 0.7,
+    "train": {
+      "MAE": 418.5682,
+      "RMSE": 611.4444,
+      "R2": -0.0277,
+      "MAPE": 109.4037
+    },
+    "val": {
+      "MAE": 248.1581,
+      "RMSE": 327.1859,
+      "R2": -0.1809,
+      "MAPE": 190.185
+    }
+  },
+  "ridge_default": {
+    "alpha": 1.0,
+    "train": {
+      "MAE": 307.4748,
+      "RMSE": 425.1076,
+      "R2": 0.5032,
+      "MAPE": 85.9395
+    },
+    "val": {
+      "MAE": 739.9491,
+      "RMSE": 843.5068,
+      "R2": -6.8485,
+      "MAPE": 558.3914
+    }
+  },
+  "ridge_tuned": {
+    "best_alpha": 50000.0,
+    "train": {
+      "MAE": 386.5702,
+      "RMSE": 532.8722,
+      "R2": 0.2195,
+      "MAPE": 115.3437
+    },
+    "val": {
+      "MAE": 422.9903,
+      "RMSE": 479.6108,
+      "R2": -1.5374,
+      "MAPE": 367.6201
+    }
+  }
+}

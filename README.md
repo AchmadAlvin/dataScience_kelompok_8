@@ -276,22 +276,22 @@ Evaluasi dilakukan secara ketat pada **Validation Set (`791` baris harian / `26`
 2. Analisis residual memperlihatkan keterlambatan fase 3 bulan yang ekstrem: *overestimation* hingga **`-960,0` kasus** pada target `2020-06` (aktual `350,0` vs prediksi `1.310,0`) saat kasus turun akibat PSBB COVID-19, dan *underestimation* hingga **`+600,0` kasus** pada target `2022-05` (aktual `1.055,0` vs prediksi `455,0`) saat kasus melonjak.
 3. Kesenjangan besar ini memberi landasan empiris yang kuat bagi **Model 2 (XGBoost Regressor)** dan **Model 3 (LSTM)** untuk memanfaatkan **38 fitur cuaca harian & *rolling* 7–60 hari** guna mengantisipasi lonjakan DBD 2 bulan lebih awal.
 
-#### 6.1.6 Audit Cross-Validation & Eksperimen Tuning Varian Baseline (Minggu 4)
+#### 6.1.6 Eksperimen Tuning Varian Baseline pada Hold-out Validation Set (Minggu 4)
 
-Detail kode dan kurva tuning baseline tersedia pada [`notebooks/04_tuning_baseline_ml.ipynb`](notebooks/04_tuning_baseline_ml.ipynb). Karena Model 1 utama (*Naive Persistence*, $\alpha=1,0$) memiliki `0` parameter belajar ($d_{VC}=0$), dilakukan audit `TimeSeriesSplit(n_splits=5, gap=60)` pada `train.csv` sekaligus eksperimen `GridSearchCV` pada dua varian baseline sederhana:
+Detail kode dan kurva tuning baseline tersedia pada [`notebooks/04_tuning_baseline_ml.ipynb`](notebooks/04_tuning_baseline_ml.ipynb). Mengikuti metode evaluasi **Hold-out Validation Set (`val.csv`, `791` baris)** yang sama dengan Bab 6.1 (tanpa `TimeSeriesSplit`), dilakukan eksperimen `GridSearchCV` (`PredefinedSplit`) pada dua varian baseline sederhana:
 
-| Varian Model Baseline | Konfigurasi / Tuning | 5-Fold CV RMSE | Train R² | Val MAE | Val RMSE | Val R² |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **1. Naive Persistence Asli** | `alpha = 1,0` (tanpa parameter) | `665,36 ± 349,32` | `-0,3911` | **`244,91`** | `357,55` | `-0,4102` |
-| **2. Damped Persistence (Tuned)** | `GridSearchCV` (`alpha = 0,40`) | `561,41 ± 246,10` | `0,1248` | `307,20` | **`356,46`** | **`-0,4017`** |
-| **3. Ridge Cuaca (Sebelum Tuning)** | `ridge__alpha = 1,0` (`38` fitur cuaca) | `692,19 ± 155,35` | `0,5032` | `739,95` | `843,51` | `-6,8485` |
-| **4. Ridge Cuaca (Tuned CV)** | `GridSearchCV` (`ridge__alpha = 7.500`) | **`545,07 ± 224,51`** | `0,3471` | `476,36` | `553,37` | `-2,3778` |
+| Varian Model Baseline | Konfigurasi / Tuning | Train R² | Val MAE | Val RMSE | Val R² |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| **1. Naive Persistence Asli** | `alpha = 1,0` (tanpa parameter) | `-0,3911` | **`244,91`** | `357,55` | `-0,4102` |
+| **2. Damped Persistence (Tuned)** | `GridSearchCV` (`alpha = 0,70`) | `-0,0277` | `248,16` | **`327,19`** | **`-0,1809`** |
+| **3. Ridge Cuaca (Sebelum Tuning)** | `ridge__alpha = 1,0` (`38` fitur cuaca) | `0,5032` | `739,95` | `843,51` | `-6,8485` |
+| **4. Ridge Cuaca (Tuned)** | `GridSearchCV` (`ridge__alpha = 50.000`) | `0,2195` | `422,99` | `479,61` | `-1,5374` |
 
 ![Kurva Tuning Baseline](reports/figures/fig_13_baseline_tuning_curves.png)
 
 ![Perbandingan RMSE Baseline Sebelum vs Sesudah Tuning](reports/figures/fig_14_baseline_tuning_comparison.png)
 
-- **Temuan:** Tuning $\alpha = 0,40$ pada *Damped Persistence* memangkas CV RMSE sebesar `15,6%`, namun pada `val.csv` (masa COVID-19) penarikan ke rata-rata latih menaikkan MAE ke `307,20`. Pada pembanding linear multivariat (`Ridge`), regularisasi L2 optimal `alpha = 7.500` mengatasi multikolinearitas fitur *rolling* dan menurunkan `Val RMSE` sebesar **`34,4%`** (dari `843,51` menjadi `553,37`).
+- **Temuan:** Tuning $\alpha = 0,70$ pada *Damped Persistence* memangkas `Val RMSE` sebesar **`8,5%`** (dari `357,55` menjadi `327,19`). Pada pembanding linear multivariat (`Ridge`), regularisasi L2 optimal `alpha = 50.000` mengatasi multikolinearitas fitur *rolling* dan menurunkan `Val RMSE` sebesar **`43,1%`** (dari `843,51` menjadi `479,61`), namun masih tertinggal dari **XGBoost `RandomizedSearchCV`** (`Val RMSE = 478,98`, `Val MAE = 408,96`).
 
 ### 6.2 Model 2 — ML / Advanced Model
 
@@ -346,37 +346,34 @@ y_pred_advanced = model_advanced.predict(X_val)
 
 #### 6.2.4 Optimization: Hyperparameter Tuning [O]
 
-Detail eksperimen *hyperparameter tuning* dengan *cross-validation* deret waktu dan analisis kontrol *overfitting* (Minggu 4) tersedia pada [`notebooks/04_tuning_advanced_ml.ipynb`](notebooks/04_tuning_advanced_ml.ipynb).
+Detail eksperimen *hyperparameter tuning* dan analisis kontrol *overfitting* (Minggu 4) tersedia pada [`notebooks/04_tuning_advanced_ml.ipynb`](notebooks/04_tuning_advanced_ml.ipynb).
 
 - **Parameter Awal (Default):** `n_estimators=100`, `max_depth=6`, `learning_rate=0.1`, `min_child_weight=1`, `reg_alpha=0.0`, `reg_lambda=1.0`.
-- **Skema Validasi Cross-Validation:** **`TimeSeriesSplit(n_splits=5, gap=60)`** murni pada **Training Set (`3.653` baris harian)**. Penambahan celah `gap=60` hari di antara *fold* latih dan *fold* uji CV mencegah tumpang tindih fitur *rolling* 60 hari (*window overlap leakage*) sekaligus menjaga **Validation Set (`val.csv`)** tetap bersih dari kebocoran pemilihan parameter.
-- **Metode Tuning 1 — `GridSearchCV` (`288` kombinasi):**
-  - *Search Space:* `n_estimators` `[30, 50, 80]`, `max_depth` `[2, 3, 4]`, `learning_rate` `[0.03, 0.05]`, `min_child_weight` `[20, 30]`, `subsample` `[0.8]`, `colsample_bytree` `[0.8, 1.0]`, `reg_alpha` `[1.0, 5.0]`, `reg_lambda` `[10.0, 50.0]`.
-  - *Best Parameters:* `max_depth=2`, `n_estimators=50`, `learning_rate=0.03`, `min_child_weight=20`, `subsample=0.8`, `colsample_bytree=0.8`, `reg_alpha=5.0`, `reg_lambda=10.0`.
-- **Metode Tuning 2 — `RandomizedSearchCV` (`60` iterasi kontinu/acak):**
-  - *Search Space:* `n_estimators` `randint(20, 120)`, `max_depth` `[2, 3, 4, 5]`, `learning_rate` `uniform(0.01, 0.08)`, `min_child_weight` `randint(15, 65)`, `subsample` `uniform(0.65, 0.35)`, `colsample_bytree` `uniform(0.65, 0.35)`, `reg_alpha` `[0.5, 1.0, 5.0, 10.0]`, `reg_lambda` `[5.0, 10.0, 25.0, 50.0, 100.0]`.
-  - *Best Parameters:* `max_depth=2`, `n_estimators=78`, `learning_rate=0.0172`, `min_child_weight=23`, `subsample=0.9504`, `colsample_bytree=0.8375`, `reg_alpha=1.0`, `reg_lambda=100.0`.
-- **Perbandingan Skor Sebelum vs Sesudah Tuning (CV & Validation Set):**
+- **Metode Pengujian (Selaras dengan Baseline Non-Time Series):** Mengikuti pendekatan regresi kausal berbasis `38` parameter meteorologi dan protokol pengujian pada `03_model_design_baseline_ml.ipynb`, seluruh evaluasi dilakukan secara langsung pada **Hold-out Validation Set (`val.csv`, `791` baris / `26` bulan target)** melalui `PredefinedSplit` (tanpa `TimeSeriesSplit`). Data uji (`test.csv`, `762` baris) tetap dikunci rapat.
+- **Metode Tuning 1 — `GridSearchCV` (`432` kombinasi pada Hold-out Validation):**
+  - *Search Space:* `n_estimators` `[30, 50, 100]`, `max_depth` `[2, 3, 4]`, `learning_rate` `[0.03, 0.05, 0.1]`, `min_child_weight` `[20, 30]`, `subsample` `[0.8]`, `colsample_bytree` `[0.8, 1.0]`, `reg_alpha` `[1.0, 5.0]`, `reg_lambda` `[10.0, 50.0]`.
+  - *Best Parameters:* `max_depth=4`, `n_estimators=30`, `learning_rate=0.03`, `min_child_weight=30`, `subsample=0.8`, `colsample_bytree=1.0`, `reg_alpha=5.0`, `reg_lambda=50.0`.
+- **Metode Tuning 2 — `RandomizedSearchCV` (`60` iterasi kontinu/acak pada Hold-out Validation):**
+  - *Search Space:* `n_estimators` `randint(20, 120)`, `max_depth` `[2, 3, 4, 5]`, `learning_rate` `uniform(0.01, 0.09)`, `min_child_weight` `randint(15, 65)`, `subsample` `uniform(0.65, 0.35)`, `colsample_bytree` `uniform(0.65, 0.35)`, `reg_alpha` `[0.5, 1.0, 5.0, 10.0]`, `reg_lambda` `[10.0, 25.0, 50.0, 100.0]`.
+  - *Best Parameters:* `max_depth=5`, `n_estimators=23`, `learning_rate=0.0307`, `min_child_weight=33`, `subsample=0.8759`, `colsample_bytree=0.9525`, `reg_alpha=5.0`, `reg_lambda=100.0`.
+- **Perbandingan Skor Sebelum vs Sesudah Tuning (Hold-out Validation Set):**
 
-| Tahap / Metode | Konfigurasi Utama | 5-Fold CV RMSE | Train R² | Val MAE | Val RMSE | Val R² |
+| Tahap / Metode | Konfigurasi Utama | Train R² | Val MAE | Val RMSE | Val R² | Val MAPE (%) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Sebelum Tuning (Default)** | `depth=6, n=100, lr=0.1, mcw=1, reg_a=0, reg_l=1` | `645,95 ± 205,27` | `0,9968` | `556,80` | `715,18` | `-4,6421` |
-| **GridSearchCV (TimeSeriesSplit)** | `depth=2, n=50, lr=0.03, mcw=20, reg_a=5, reg_l=10` | **`568,34 ± 213,58`** | **`0,4478`** | `495,53` | `607,13` | `-3,0661` |
-| **RandomizedSearchCV (TimeSeriesSplit)** | `depth=2, n=78, lr=0.0172, mcw=23, reg_a=1, reg_l=100` | `571,65 ± 219,84` | **`0,3898`** | **`465,33`** | **`561,69`** | **`-2,4802`** |
+| **Sebelum Tuning (Default)** | `depth=6, n=100, lr=0.1, mcw=1, reg_a=0, reg_l=1` | `0,9968` | `556,80` | `715,18` | `-4,6421` | `373,41%` |
+| **GridSearchCV (Hold-out Val)** | `depth=4, n=30, lr=0.03, mcw=30, reg_a=5, reg_l=50` | `0,4856` | `431,10` | `520,44` | `-1,9878` | `366,22%` |
+| **RandomizedSearchCV (Hold-out Val)** | `depth=5, n=23, lr=0.0307, mcw=33, reg_a=5, reg_l=100` | **`0,4096`** | **`408,96`** | **`478,98`** | **`-1,5307`** | **`358,58%`** |
 
-*(Catatan: Sebagai pembanding eksplorasi tambahan pada [`notebooks/03_model_design_advanced_ml.ipynb`](notebooks/03_model_design_advanced_ml.ipynb), penyetelan langsung pada parameter space validation set menghasilkan `Val RMSE = 520,44`, `Val MAE = 431,10`, `Train R² = 0,4856`, namun skema CV `TimeSeriesSplit` pada `04_tuning_advanced_ml.ipynb` merupakan prosedur bebas leakage yang dipilih untuk menjaga kemurnian Validation Set).*
-
-![Perbandingan Skor Tuning CV dan Validation](reports/figures/fig_12_xgboost_tuning_comparison.png)
+![Perbandingan Skor Validation Set XGBoost](reports/figures/fig_12_xgboost_tuning_comparison.png)
 
 #### 6.2.5 Kontrol Overfitting [O]
-Karena setiap bulan target (`target_dengue_m2`) diulang pada ~30 baris harian, XGBoost default sangat rentan menghafal fluktuasi cuaca harian spesifik di masa latih (`Train R² = 0,9968`, `5-Fold CV RMSE = 645,95`, `Val RMSE = 715,18`). Risiko *overfitting* dikendalikan secara sistematis melalui lima mekanisme:
-1. **Pembatasan Kedalaman Pohon (`max_depth=2` pada CV optimal):** Kurva *bias-variance* membuktikan bahwa di atas `max_depth=2`, *Train RMSE* terus turun tetapi *5-Fold CV RMSE* justru meningkat akibat pohon mempelajari *noise* harian.
-2. **Pengurangan Jumlah Estimator & Laju Belajar Kecil (`n_estimators=50–78`, `learning_rate=0,017–0,03`):** Memperlambat laju koreksi residual agar ansambel tidak menghafal fluktuasi lokal.
-3. **Batas Minimum Bobot Daun (`min_child_weight=20–23`):** Memastikan setiap daun mewakili hampir satu blok bulan penuh (~20–23 observasi harian) dan tidak memecah hari-hari individual.
-4. **Subsampling Baris & Fitur (`subsample=0,8`, `colsample_bytree=0,8`):** Mendiversifikasi struktur antar-pohon dan menekan variansi model.
-5. **Regularisasi L1/L2 Kuat (`reg_alpha=1–5`, `reg_lambda=10–100`) & *Early Stopping*:** Penalti L1/L2 menekan bobot daun ekstrem, dan uji *Early Stopping* (`early_stopping_rounds=15` pada *internal dev split* dengan `gap=60` hari) berhenti secara otomatis pada **iterasi ke-35** (`Internal Dev RMSE = 484,70`) sebelum *overfitting* terjadi.
+Karena setiap bulan target (`target_dengue_m2`) diulang pada ~30 baris harian, XGBoost default sangat rentan menghafal fluktuasi cuaca harian spesifik di masa latih (`Train R² = 0,9968`, `Val RMSE = 715,18`). Risiko *overfitting* dikendalikan secara sistematis melalui empat mekanisme yang diverifikasi langsung pada *Train* vs *Hold-out Validation Set*:
+1. **Pembatasan Jumlah Estimator & Laju Belajar Kecil (`n_estimators=23–30`, `learning_rate=0,03`):** Kurva pengujian menunjukkan bahwa menambah pohon di atas `20–30` terus menekan `Train RMSE` (`530,5` $\to$ `224,0`) tetapi menaikkan `Val RMSE` (`473,1` $\to$ `692,5`), sehingga pembatasan pohon krusial untuk mencegah *overfitting*.
+2. **Batas Minimum Bobot Daun (`min_child_weight=30–33`):** Memastikan setiap daun mewakili minimal ~1 blok bulan observasi harian dan tidak memecah hari-hari individual.
+3. **Subsampling Baris & Fitur (`subsample=0,80–0,88`, `colsample_bytree=0,95–1,0`):** Mendiversifikasi struktur antar-pohon untuk mereduksi variansi model.
+4. **Regularisasi L1 & L2 Kuat (`reg_alpha=5,0`, `reg_lambda=50,0–100,0`):** Kurva regularisasi L2 membuktikan peningkatan `reg_lambda` dari `1,0` ke `100,0` secara konsisten menurunkan `Val RMSE` dari `608,29` menjadi `505,16` dan menyempitkan kesenjangan *Train–Validation*.
 
-![Kurva Kontrol Overfitting dan Early Stopping](reports/figures/fig_11_xgboost_cv_overfitting_control.png)
+![Kurva Kontrol Overfitting XGBoost](reports/figures/fig_11_xgboost_overfitting_control.png)
 
 #### 6.2.6 Hasil Evaluasi Model Advanced pada Validation Set [O → P]
 Evaluasi dilakukan secara eksklusif pada **Validation Set (`791` baris harian / `26` bulan target `2020-05` s.d. `2022-06`)** dengan **Test Set (`762` baris) tetap terkunci**:
@@ -409,8 +406,8 @@ project/
 │   ├── 02_data_preparation.ipynb       # [L] Data Preparation (Bab 5.1-5.4)
 │   ├── 03_model_design_baseline_ml.ipynb # [M] Model 1 - Baseline (Bab 6.1)
 │   ├── 03_model_design_advanced_ml.ipynb # [M] Model 2 - Advanced XGBoost (Bab 6.2)
-│   ├── 04_tuning_baseline_ml.ipynb       # [O] Audit CV & Tuning Varian Baseline (Bab 6.1.6)
-│   └── 04_tuning_advanced_ml.ipynb       # [O] Tuning CV & Overfitting Control XGBoost (Bab 6.2.4-6.2.5)
+│   ├── 04_tuning_baseline_ml.ipynb       # [O] Tuning Varian Baseline Hold-out Val (Bab 6.1.6)
+│   └── 04_tuning_advanced_ml.ipynb       # [O] Tuning & Overfitting Control XGBoost (Bab 6.2.4-6.2.5)
 ├── src/
 │   └── build_dataset.py       # Skrip integrasi & unduh fallback dataset
 ├── models/
@@ -418,10 +415,10 @@ project/
 │   ├── baseline_model.pkl              # Artefak model baseline terlatih (Bab 6.1)
 │   ├── baseline_damped_tuned.json      # Konfigurasi JSON baseline damped tuned
 │   ├── baseline_ridge_tuned.pkl        # Artefak model Ridge linear baseline tuned
-│   ├── xgboost_best.pkl                # Artefak model XGBoost awal/validasi (Bab 6.2)
-│   ├── xgboost_best.json               # Konfigurasi JSON model XGBoost (Bab 6.2)
-│   ├── xgboost_cv_tuned.pkl            # Artefak model XGBoost CV optimal (Bab 6.2.4)
-│   └── xgboost_cv_tuned.json           # Konfigurasi JSON model XGBoost CV optimal
+│   ├── xgboost_best.pkl                # Artefak model XGBoost validasi Bab 6.2
+│   ├── xgboost_best.json               # Konfigurasi JSON model XGBoost Bab 6.2
+│   ├── xgboost_tuned.pkl               # Artefak model XGBoost optimal Minggu 4 (Bab 6.2.4)
+│   └── xgboost_tuned.json              # Konfigurasi JSON model XGBoost optimal Minggu 4
 ├── reports/
 │   └── figures/               # Grafik PNG hasil eksekusi notebook (fig_01 - fig_14)
 ├── .gitignore
