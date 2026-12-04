@@ -4,7 +4,7 @@
 
 | Komponen | Keterangan |
 | :--- | :--- |
-| **Judul Proyek** | Perbandingan Kinerja Naive Baseline, XGBoost, dan Long Short-Term Memory (LSTM) dalam Prediksi Jumlah Kasus Demam Berdarah Dengue (DBD) Berdasarkan Faktor Meteorologi di DKI Jakarta (2010-2024) |
+| **Judul Proyek** | Perbandingan Kinerja Naive Baseline, XGBoost, dan Tabular Residual Network (Tabular ResNet) dalam Prediksi Jumlah Kasus Demam Berdarah Dengue (DBD) Berdasarkan Faktor Meteorologi di DKI Jakarta (2010-2024) |
 | **Kelompok / Kelas** | Kelompok 8 / TRPL 5B |
 | **Nama Mahasiswa** | 1. Habib Hajid Taqiuddin (NIM: 244311043)<br>2. Achmad Alvin Al Falah (NIM: 244311031) |
 | **Program Studi** | Teknologi Rekayasa Perangkat Lunak (TRPL) |
@@ -27,21 +27,21 @@ Penelitian sebelumnya oleh Syahbani dan Sukendra (2020) mengenai peramalan kasus
 
 Kajian lain oleh Tarmana (2014) di DKI Jakarta menunjukkan bahwa kenaikan suhu dan perubahan pola hujan berpotensi meningkatkan risiko kejadian DBD. Selain itu, Ichwani dan Wibawa (2019) memodelkan angka kasus DBD di Kecamatan Tembalang menggunakan metode Extreme Learning Machine (ELM) dengan input suhu, kelembapan, dan curah hujan. Hasil kedua studi tersebut mengindikasikan bahwa penggunaan beberapa variabel cuaca sekaligus memberikan informasi prediktif yang lebih baik dibandingkan variabel tunggal.
 
-Meskipun demikian, terdapat beberapa hal yang perlu dikembangkan lebih lanjut. Pertama, sebagian besar studi terdahulu berfokus pada satu metode saja tanpa membandingkan beberapa model secara langsung pada data yang sama. Kedua, belum banyak kajian yang membandingkan performa model acuan dasar peramalan waktu (Naive Baseline), algoritma ensemble pohon (XGBoost), dan jaringan saraf tiruan untuk deret waktu (LSTM) dengan rentang observasi jangka panjang di DKI Jakarta. Ketiga, pengaruh cuaca terhadap jumlah kasus DBD memiliki jeda waktu (time lag) antara 1 hingga 2 bulan akibat siklus metamorfosis nyamuk, masa inkubasi virus, dan keterlambatan pelaporan klinis. Oleh karena itu, rekayasa fitur jeda waktu perlu diterapkan untuk menguji pengaruhnya terhadap akurasi model.
+Meskipun demikian, terdapat beberapa hal yang perlu dikembangkan lebih lanjut. Pertama, sebagian besar studi terdahulu berfokus pada satu metode saja tanpa membandingkan beberapa model secara langsung pada data yang sama. Kedua, belum banyak kajian yang membandingkan performa model acuan dasar (Naive Baseline), algoritma ensemble pohon (XGBoost), dan jaringan saraf tiruan untuk data tabular (Tabular ResNet) dengan rentang observasi jangka panjang di DKI Jakarta. Ketiga, pengaruh cuaca terhadap jumlah kasus DBD memiliki jeda waktu (time lag) antara 1 hingga 2 bulan akibat siklus metamorfosis nyamuk, masa inkubasi virus, dan keterlambatan pelaporan klinis. Oleh karena itu, rekayasa fitur jeda waktu perlu diterapkan untuk menguji pengaruhnya terhadap akurasi model.
 
-Berdasarkan permasalahan tersebut, penelitian ini bertujuan untuk membandingkan kinerja tiga model, yaitu Naive Baseline (Persistence Model), XGBoost, dan Long Short-Term Memory (LSTM), dalam memprediksi jumlah kasus DBD bulanan di DKI Jakarta menggunakan integrasi data OpenDengue dan BMKG periode Januari 2010 sampai Juli 2024. Model Naive digunakan sebagai model dasar (baseline) tolok ukur peramalan deret waktu murni, XGBoost diterapkan untuk menangkap interaksi non-linear antarfaktor cuaca, dan LSTM digunakan untuk memodelkan pola ketergantungan waktu jangka panjang.
+Berdasarkan permasalahan tersebut, penelitian ini bertujuan untuk membandingkan kinerja tiga model, yaitu Naive Baseline (Persistence Model), XGBoost, dan Tabular Residual Network (Tabular ResNet), dalam memprediksi jumlah kasus DBD bulanan di DKI Jakarta menggunakan integrasi data OpenDengue dan BMKG periode Januari 2010 sampai Juli 2024. Model Naive digunakan sebagai model dasar (baseline) tolok ukur tanpa fitur cuaca, XGBoost diterapkan untuk menangkap interaksi non-linear antarfaktor cuaca berbasis pohon keputusan, dan Tabular ResNet digunakan untuk memodelkan interaksi non-linear kompleks antarfitur meteorologi secara kausal berbasis arsitektur deep learning residual.
 
 Evaluasi performa dilakukan menggunakan metrik Mean Absolute Error (MAE), Root Mean Squared Error (RMSE), dan koefisien determinasi (R²). Pembagian data latih dan data uji dilakukan secara kronologis untuk mencegah kebocoran data (data leakage). Hasil prediksi ini diharapkan dapat menjadi rujukan sistem kewaspadaan dini bagi dinas kesehatan, serta mendukung pencapaian SDG 3 Target 3.3 dalam menanggulangi penyakit menular.
 
 ### 1.2 Rumusan Masalah
 
-1. Bagaimana merancang, melatih, dan mengevaluasi tiga model prediksi (Naive Baseline, XGBoost, dan LSTM) pada data deret waktu kasus DBD DKI Jakarta periode 2010 sampai 2024?
-2. Model manakah di antara Naive Baseline, XGBoost, dan LSTM yang memberikan performa terbaik berdasarkan metrik MAE, RMSE, dan R² pada data uji kronologis?
+1. Bagaimana merancang, melatih, dan mengevaluasi tiga model prediksi (Naive Baseline, XGBoost, dan Tabular ResNet) pada data kasus DBD DKI Jakarta periode 2010 sampai 2024 berbasis fitur meteorologi kausal?
+2. Model manakah di antara Naive Baseline, XGBoost, dan Tabular ResNet yang memberikan performa terbaik berdasarkan metrik MAE, RMSE, dan R² pada data uji kronologis?
 
 ### 1.3 Tujuan Penelitian
 
 1. Mengolah dan menyelaraskan dataset kasus DBD bulanan dengan parameter cuaca BMKG di DKI Jakarta periode Januari 2010 sampai Juli 2024 serta membentuk fitur jeda waktu (time lag).
-2. Membangun dan menguji model Naive Baseline, XGBoost, dan LSTM dengan skema pembagian data secara kronologis.
+2. Membangun dan menguji model Naive Baseline, XGBoost, dan Tabular ResNet dengan skema pembagian data secara kronologis.
 3. Menganalisis pengaruh fitur jeda waktu terhadap peningkatan akurasi estimasi pada ketiga model yang diuji.
 4. Membandingkan performa ketiga model menggunakan metrik MAE, RMSE, dan R² untuk menentukan model dengan kesalahan prediksi terendah.
 5. Menyusun simpulan hasil pemodelan sebagai bahan pendukung kewaspadaan dini penyebaran DBD yang selaras dengan SDG 3 Target 3.3.
@@ -68,7 +68,7 @@ Rincian keterkaitan penelitian ini dengan Sustainable Development Goals (SDG 3 T
 
 ### 2.1 Alur Kerangka Kerja ML Lifecycle (L-M-O-P)
 
-Pelaksanaan proyek ini mengikuti empat tahap Machine Learning Lifecycle: tahap Learning Problem (L) berfokus pada perumusan tugas regresi tabular berbasis cuaca harian untuk memprediksi total kasus DBD bulanan **2 bulan ke depan** (*lead time* `+2 bulan`) dan pemeriksaan dataset; tahap Model Design (M) menentukan formulasi tiga model (Naive Baseline, XGBoost, dan LSTM); tahap Optimization (O) mencakup pembersihan data hilang, rekayasa fitur jendela cuaca 7–60 hari, penyetelan hyperparameter, dan fungsi loss MSE; serta tahap Predict and Evaluate (P) menguji prediksi pada data uji kronologis berbasis MAE, RMSE, dan R².
+Pelaksanaan proyek ini mengikuti empat tahap Machine Learning Lifecycle: tahap Learning Problem (L) berfokus pada perumusan tugas regresi tabular berbasis cuaca harian untuk memprediksi total kasus DBD bulanan **2 bulan ke depan** (*lead time* `+2 bulan`) dan pemeriksaan dataset; tahap Model Design (M) menentukan formulasi tiga model (Naive Baseline, XGBoost, dan Tabular ResNet); tahap Optimization (O) mencakup pembersihan data hilang, rekayasa fitur jendela cuaca 7–60 hari, penyetelan hyperparameter, dan fungsi loss MSE; serta tahap Predict and Evaluate (P) menguji prediksi pada data uji kronologis berbasis MAE, RMSE, dan R².
 
 ### 2.2 Formulasi Learning Problem dan Spesifikasi Dataset
 
@@ -91,15 +91,15 @@ Rumusan teknis masalah pembelajaran mesin dan spesifikasi dataset dirangkum pada
 
 Model acuan dasar (baseline) yang digunakan adalah Naive Forecaster (Persistence Model). Pada skenario prediksi **2 bulan ke depan** dari hari observasi di bulan berjalan ($m$), laporan resmi kasus DBD bulan berjalan belum terbit sehingga angka kasus terakhir yang diketahui adalah realisasi bulan sebelumnya ($m-1$, yaitu `dengue_prev_known`). Model ini menetapkan aturan deterministik tanpa optimasi bobot bahwa perkiraan kasus DBD 2 bulan ke depan diasumsikan sama dengan kasus bulan terakhir yang diketahui:
 $$\hat{y}_{m+2} = y_{m-1}$$
-Hasil pengujian model dasar Naive ini menjadi tolok ukur batas bawah ilmiah (*lower-bound benchmark*): model **XGBoost** dan **LSTM** berbasis cuaca harus mampu mengungguli galat prediksi tebakan Naive sederhana ini.
+Hasil pengujian model dasar Naive ini menjadi tolok ukur batas bawah ilmiah (*lower-bound benchmark*): model **XGBoost** dan **Tabular ResNet** berbasis cuaca harus mampu mengungguli galat prediksi tebakan Naive sederhana ini.
 
 ### 3.2 Model Advanced Machine Learning: XGBoost Regressor
 
 Model machine learning lanjutan yang digunakan adalah XGBoost (Extreme Gradient Boosting) Regressor. XGBoost merupakan algoritma *ensemble* berbasis pohon keputusan berulang (*gradient boosted decision trees*) yang efektif untuk data tabular multivariat. Model ini dilatih menggunakan **38 fitur meteorologi murni** (8 parameter cuaca harian + ringkasan jendela 7, 14, 30, dan 60 hari terakhir + encoding siklikal bulan, tanpa input histori kasus DBD) untuk memodelkan hubungan non-linear dan interaksi antarfaktor cuaca terhadap lonjakan kasus DBD 2 bulan ke depan.
 
-### 3.3 Model Deep Learning: Long Short-Term Memory (LSTM)
+### 3.3 Model Deep Learning: Tabular Residual Network (Tabular ResNet)
 
-Model deep learning yang diterapkan adalah arsitektur Long Short-Term Memory (LSTM). Pada desain berbasis data harian ini, LSTM tidak dipakai untuk peramalan berantai multi-tahun, melainkan menerima jendela geser (*sliding window*) **30–60 hari cuaca harian terakhir** (`[samples, timesteps, features]`) guna mempelajari pola sekuensial kelembapan, curah hujan, dan suhu yang memicu perkembangbiakan nyamuk *Aedes aegypti* 2 bulan ke depan.
+Model deep learning yang diterapkan adalah arsitektur **Tabular Residual Network (Tabular ResNet)** (*Gorishniy et al., NeurIPS 2021*). Selaras dengan pendekatan kausal pada Baseline Ridge dan XGBoost, Tabular ResNet tidak memakai *sliding window* deret waktu, melainkan memproses langsung **38 fitur cuaca & siklikal harian** (`[samples, 38]`) melalui proyeksi linear dan blok residual (*LayerNorm–Linear–SiLU–Dropout–Linear + Skip Connection*) untuk memprediksi jumlah kasus DBD **2 bulan ke depan**.
 
 ### 3.4 Desain Eksperimen dan Metrik Pengujian
 
@@ -243,13 +243,13 @@ Detail kode eksekusi dan analisis residual tersedia pada [`notebooks/03_model_de
 #### 6.1.1 Deskripsi Model
 - **Nama Model:** Naive Persistence Forecaster (*Last-Known Monthly Persistence Baseline*)
 - **Teori Singkat:** Beroperasi secara deterministik murni tanpa optimasi parameter bobot dengan aturan $\hat{y}_{m+2} = y_{m-1}$ (mengasumsikan jumlah kasus DBD 2 bulan ke depan sama dengan angka kasus bulan terakhir yang sudah terbit sebelum hari observasi, `dengue_prev_known`).
-- **Alasan Pemilihan:** Tolok ukur batas bawah (*lower-bound benchmark*) tanpa memakai fitur cuaca. Pada horizon `+2 bulan`, korelasi `dengue_prev_known` (`0,322`) lebih lemah daripada fitur cuaca, sehingga memberi pembanding yang jelas bagi **XGBoost** dan **LSTM**.
+- **Alasan Pemilihan:** Tolok ukur batas bawah (*lower-bound benchmark*) tanpa memakai fitur cuaca. Pada horizon `+2 bulan`, korelasi `dengue_prev_known` (`0,322`) lebih lemah daripada fitur cuaca, sehingga memberi pembanding yang jelas bagi **XGBoost** dan **Tabular ResNet**.
 
 #### 6.1.2 Hypothesis Space & Inductive Bias
 - **Model Family / Arsitektur:** *Non-parametric persistence heuristic* (model deterministik tanpa parameter bobot bebas).
 - **Hypothesis Space ($\mathcal{H}$):** $\mathcal{H} = \lbrace f(x_t) = y_{m-1} \rbrace$ (*singleton*, dimensi VC = 0, memetakan kolom `dengue_prev_known`). Model sepenuhnya mengabaikan seluruh **38 fitur cuaca harian, *rolling* cuaca 7–60 hari, dan kalender**.
 - **Inductive Bias / Asumsi:** Mengasumsikan tingkat kasus DBD statis selama 3 bulan antara bulan laporan terakhir ($m-1$) dan bulan target ($m+2$).
-- **Implikasi terhadap Data:** Mengalami **keterlambatan fase 3 bulan** saat perubahan musim dan lonjakan kasus, sehingga menjadi justifikasi perlunya model multivariat berbasis cuaca (**XGBoost** & **LSTM**).
+- **Implikasi terhadap Data:** Mengalami **keterlambatan fase 3 bulan** saat perubahan musim dan lonjakan kasus, sehingga menjadi justifikasi perlunya model multivariat berbasis cuaca (**XGBoost** & **Tabular ResNet**).
 
 #### 6.1.3 Implementasi Ringkas
 Model dibungkus dalam *class* standar scikit-learn `NaivePersistenceRegressor` (`lag_column="dengue_prev_known"`) dan disimpan ke `models/baseline_model.pkl` via `joblib`.
@@ -274,7 +274,7 @@ Evaluasi dilakukan secara ketat pada **Validation Set (`791` baris harian / `26`
 **Temuan Kunci:**
 1. Nilai **$R^2 = -0,4102$** dan **MAE = `244,91` kasus** menunjukkan bahwa menyalin angka kasus bulan terakhir yang diketahui tidak memadai untuk prediksi **+2 bulan ke depan**.
 2. Analisis residual memperlihatkan keterlambatan fase 3 bulan yang ekstrem: *overestimation* hingga **`-960,0` kasus** pada target `2020-06` (aktual `350,0` vs prediksi `1.310,0`) saat kasus turun akibat PSBB COVID-19, dan *underestimation* hingga **`+600,0` kasus** pada target `2022-05` (aktual `1.055,0` vs prediksi `455,0`) saat kasus melonjak.
-3. Kesenjangan besar ini memberi landasan empiris yang kuat bagi **Model 2 (XGBoost Regressor)** dan **Model 3 (LSTM)** untuk memanfaatkan **38 fitur cuaca harian & *rolling* 7–60 hari** guna mengantisipasi lonjakan DBD 2 bulan lebih awal.
+3. Kesenjangan besar ini memberi landasan empiris yang kuat bagi **Model 2 (XGBoost Regressor)** dan **Model 3 (Tabular ResNet)** untuk memanfaatkan **38 fitur cuaca harian & *rolling* 7–60 hari** guna mengantisipasi lonjakan DBD 2 bulan lebih awal.
 
 #### 6.1.6 Eksperimen Tuning Varian Baseline pada Hold-out Validation Set (Minggu 4)
 
@@ -389,81 +389,93 @@ Evaluasi dilakukan secara eksklusif pada **Validation Set (`791` baris harian / 
 2. **Validasi Siklus Biologis Cuaca (*Feature Importance*):** Fitur meteorologi paling dominan berdasarkan *Average Gain* adalah **`rain_days_roll30`** (jumlah hari hujan 30 hari terakhir), **`Tn_roll60_mean`** (rata-rata suhu minimum 60 hari), **`RH_avg_roll30_mean`**, **`RH_avg_roll14_mean`**, dan **`Tavg_roll60_mean`**. Ini membuktikan bahwa XGBoost murni memanfaatkan dinamika cuaca 14–60 hari sebagai sinyal prediktor 2 bulan ke depan.
 3. **Penjelasan Ilmiah Pergeseran Distribusi (*COVID-19 Regime Shift*):** Nilai $R^2$ validasi yang masih negatif (`-1,9878`) terjadi karena rata-rata kasus pada *Training Set* (2010–2020) adalah **`718,62` kasus/bulan**, sedangkan *Validation Set* (Mei 2020 – Juni 2022) jatuh tepat di masa pandemi COVID-19 (PSBB/PPKM) ketika kasus turun separuhnya menjadi **`362,84` kasus/bulan** (bahkan 36–77 kasus pada akhir 2020). Karena XGBoost memprediksi murni dari `38` fitur cuaca tanpa mengetahui `dengue_prev_known`, model tetap memproyeksikan risiko musim hujan normal Jakarta (korelasi arah musiman bulanan positif: `Pearson r = 0,2346`), yang berpotensi sangat berguna saat menghadapi rezim pasca-pandemi/KLB pada *Test Set* (`2022-07` s.d. `2024-07`).
 
-### 6.3 Model 3 — Deep Learning: Long Short-Term Memory (LSTM) `[M + O]`
+### 6.3 Model 3 — Deep Learning: Tabular Residual Network (Tabular ResNet) `[M + O]`
 
 Detail kode, training, dan output tersedia pada [`notebooks/04_deep_learning_design.ipynb`](notebooks/04_deep_learning_design.ipynb).
 
 #### 6.3.1 Deskripsi Model `[M]`
 
-- **Nama Model:** `DengueLSTM` — LSTM dua lapis (*sequence-to-scalar regressor*).
-- **Jenis Deep Learning:** [x] Recurrent Neural Network (LSTM/GRU) — untuk data sekuensial/deret waktu.
+- **Nama Model:** `DengueTabularResNet` — *Tabular Residual Network* (*causal tabular neural regressor*, Gorishniy et al., *NeurIPS 2021*).
+- **Jenis Deep Learning:** [x] Multilayer Perceptron / Tabular Residual Network (MLP-ResNet) — untuk data tabular non-time-series.
 - **Alasan Pemilihan:**
-  1. Input berupa urutan **60 hari cuaca harian** (`[timesteps, features]`); LSTM memproses urutan tersebut dengan *cell state* dan tiga gerbang (*forget*, *input*, *output*) sehingga mampu menjaga informasi cuaca relevan tanpa *vanishing gradient*.
-  2. Sesuai jeda biologis DBD: genangan air → jentik → nyamuk dewasa → inkubasi virus → pasien tercatat membutuhkan sekitar **30–60 hari**. LSTM mempelajari akumulasi hujan, kelembapan, dan suhu pada jendela tersebut.
-  3. Melengkapi *inductive bias* XGBoost: XGBoost memperlakukan setiap baris harian sebagai tabular independen dan mengandalkan fitur *rolling* buatan, sedangkan LSTM memodelkan dependensi temporal secara eksplisit melalui *weight sharing* antar waktu.
-  4. Tetap **bukan peramalan rekursif multi-langkah**: satu jendela cuaca dipetakan menjadi **satu skalar** kasus bulan `t+2`; tidak ada umpan balik prediksi menjadi input bulan berikutnya (sesuai formulasi *fixed-horizon regression* Bab 2.2).
+  1. **Selaras dengan desain kausal Baseline & XGBoost:** Menerima input vektor **38 fitur meteorologi & kalender** (`[samples, 38]`) pada hari $t$ tanpa *sliding window* dan tanpa histori kasus DBD (`dengue_lag`), sehingga seluruh model dievaluasi secara setara pada fitur kausal yang sama.
+  2. **Koneksi residual (*skip connection*):** Setiap blok residual menghitung $h + \text{Block}(h)$ agar sinyal linear dari fitur dominan (`RH_avg_roll30_mean`, `Tavg_roll60_mean`, `month_sin`) tetap terjaga sembari mempelajari interaksi non-linear antar-indikator cuaca.
+  3. **Kapasitas kompak & ter-regularisasi:** Dirancang ringkas (`d_model=16`, `1` blok residual, `1.249` parameter) disertai *LayerNorm*, *SiLU*, *dropout* `0.3`, dan *weight decay* `0.1` untuk menekan risiko *overfitting* pada dataset ~125 rezim bulanan.
 
 #### 6.3.2 Arsitektur, Hypothesis Space & Inductive Bias `[M]`
 
-- **Model family / arsitektur:** Recurrent Neural Network dengan dua lapis LSTM.
-- **Hypothesis Space ($\mathcal{H}$):** himpunan fungsi kontinu yang diparameterisasi oleh bobot LSTM dan *dense layer*:
-  $$\mathcal{H}=\left\lbrace f_\theta:\mathbb{R}^{60\times 38}\rightarrow\mathbb{R}\;\middle|\;\theta\in\Theta\right\rbrace$$
-  yang memetakan urutan 60 hari cuaca menjadi estimasi kasus DBD bulan `t+2`.
+- **Model family / arsitektur:** *Tabular Residual Network* (*Input Linear Projection* → *ResNetBlock* (*LayerNorm–Linear–SiLU–Dropout–Linear–Dropout* + *Skip*) → *Head LayerNorm–SiLU–Linear*).
+- **Hypothesis Space ($\mathcal{H}$):** himpunan fungsi kontinu ter-regularisasi pada ruang vektor tabular 38 dimensi:
+  $$\mathcal{H}=\left\lbrace f_\theta:\mathbb{R}^{38}\rightarrow\mathbb{R}\;\middle|\;\theta\in\Theta\right\rbrace$$
 - **Inductive Bias / Asumsi:**
-  1. **Recurrence & weight sharing:** pola yang sama dapat muncul pada posisi waktu berbeda; parameter LSTM dipakai ulang di setiap *timestep*.
-  2. **Gating:** tidak semua hari sama pentingnya; gerbang LSTM belajar memilih informasi cuaca yang relevan dan membuang yang sudah basi.
-  3. **Lokalitas temporal:** informasi terdekat dan akumulasi beberapa minggu terakhir lebih relevan daripada urutan yang sangat jauh.
-  4. **Asumsi data:** hubungan cuaca–DBD non-linear dan bergantung pada urutan waktu; observasi efektif terbatas (~120 bulan), sehingga *dropout* dan *early stopping* wajib.
+  1. **Tabular feature mixing dengan fitur lag eksplisit:** Setiap baris harian diproses sebagai vektor fitur tabular $x \in \mathbb{R}^{38}$, karena efek akumulasi cuaca 7–60 hari sudah dirangkum oleh fitur *rolling* pada Bab 5.2.
+  2. **Residual identity prior:** Jalur pintas (*skip connection*) menstabilkan propagasi gradien dan menjaga perilaku mendekati linear ter-regularisasi saat rasio sinyal-ke-derau rendah.
+  3. **Smooth activation & normalization (*SiLU* + *LayerNorm*):** Menjaga kestabilan aktivasi di tengah fitur curah hujan yang miring ekstrem (*zero-inflated*).
 
 **Deskripsi Layer:**
 
 | Layer | Konfigurasi | Output Shape | Parameter |
 |---|---|---:|---:|
-| Input | 60 *timesteps* × 38 fitur | `(batch, 60, 38)` | 0 |
-| LSTM 1 | 64 unit, `batch_first=True` | `(batch, 60, 64)` | 26.624 |
-| Dropout 1 | rate 0.2 | `(batch, 60, 64)` | 0 |
-| LSTM 2 | 32 unit, `batch_first=True` | `(batch, 60, 32)` | 12.544 |
-| Dropout 2 | rate 0.2 | `(batch, 32)` | 0 |
-| Dense 1 | 16 unit, ReLU | `(batch, 16)` | 528 |
-| Dense Output | 1 unit (regresi) | `(batch, 1)` | 17 |
-| **Total** | | | **39.713** |
+| Input | 38 fitur meteorologi & siklikal | `(batch, 38)` | 0 |
+| Input Projection | `Linear(38 → 16)` | `(batch, 16)` | 624 |
+| Residual Block 1 | `LayerNorm(16)` + `Linear(16→16)` + `SiLU` + `Dropout(0.3)` + `Linear(16→16)` + `Dropout(0.3)` + Skip | `(batch, 16)` | 576 |
+| Head Norm & Act | `LayerNorm(16)` + `SiLU` | `(batch, 16)` | 32 |
+| Output Head | `Linear(16 → 1)` | `(batch, 1)` | 17 |
+| **Total** | | | **1.249** |
 
 #### 6.3.3 Input & Preprocessing Khusus `[M]`
 
-- **Input shape:** `(samples, 60, 38)` — 60 hari cuaca harian × 38 fitur.
+- **Input shape:** `(samples, 38)` — langsung berupa 38 fitur tabular meteorologi & siklikal tanpa *sliding window*.
 - **Standardisasi fitur:** memakai `StandardScaler` yang sudah di-*fit* eksklusif pada `X_train` di Bab 5.3; file `train_scaled.csv` dan `val_scaled.csv` dipakai langsung tanpa *fit* ulang.
-- **Standardisasi target:** `StandardScaler` di-*fit* hanya pada target *training*, lalu prediksi di-*inverse transform* sebelum metrik dihitung. Ini membantu konvergensi Adam tanpa mengubah satuan evaluasi (kasus).
-- **Sliding window:** setiap sampel = 60 hari cuaca berakhir di hari $t$, target = kasus bulan $t+2$.
-- **Tanpa augmentasi:** augmentasi sintetis tidak dipakai karena berisiko merusak pola musiman dan akumulasi cuaca yang justru menjadi sinyal utama.
-- **Anti-leakage:** window validation memakai cuaca 59 hari terakhir dari *training* sebagai *lookback* (masa lalu, bukan target), tetapi target tetap milik partisi validation. **Test set tidak dimuat sama sekali.**
-- **Jumlah sampel:** **3.594 window training** (berkurang 59 hari karena *warm-up* 60 hari pertama; seluruh 120 bulan target training tetap terwakili) dan **791 window validation**.
+- **Standardisasi target:** `StandardScaler` di-*fit* hanya pada target *training*, lalu prediksi di-*inverse transform* sebelum metrik dihitung.
+- **Tanpa augmentasi & anti-leakage:** tidak ada augmentasi sintetis dan tidak ada pencampuran baris lintas split (`3.653` baris *train*, `791` baris *validation*). **Test set (`test.csv` / `test_scaled.csv`) tidak dimuat sama sekali.**
 
-#### 6.3.5 Implementasi `[M + O]`
+#### 6.3.5 Implementasi & Hasil Validasi `[M + O]`
 
-Model didefinisikan sebagai `nn.Module` PyTorch dengan dua lapis LSTM, dropout, dan dua *dense layer*. Training memakai `MSELoss`, Adam (`lr=1e-3`), batch 32, maksimum 100 epoch dengan minimal 10 epoch, *early stopping* (`patience=12`) berbasis `val_loss`, dan `ReduceLROnPlateau`. Seluruh kode dan output eksekusi tersedia di [`notebooks/04_deep_learning_design.ipynb`](notebooks/04_deep_learning_design.ipynb).
+Model didefinisikan sebagai `DengueTabularResNet` (`nn.Module` PyTorch). Training memakai `MSELoss`, `AdamW(lr=5e-5, weight_decay=0.1)`, `batch_size=64`, maksimum 50 epoch (`min_epochs=10`), *early stopping* (`patience=12`, `min_delta=1e-4`), dan `ReduceLROnPlateau`.
 
 ```python
-class DengueLSTM(nn.Module):
-    def __init__(self, n_features=38, hidden_1=64, hidden_2=32, dropout=0.2):
+class ResNetBlock(nn.Module):
+    def __init__(self, d_model=16, dropout=0.3):
         super().__init__()
-        self.lstm_1 = nn.LSTM(n_features, hidden_1, batch_first=True)
-        self.dropout_1 = nn.Dropout(dropout)
-        self.lstm_2 = nn.LSTM(hidden_1, hidden_2, batch_first=True)
-        self.dropout_2 = nn.Dropout(dropout)
-        self.dense_1 = nn.Linear(hidden_2, 16)
-        self.relu = nn.ReLU()
-        self.dense_out = nn.Linear(16, 1)
+        self.block = nn.Sequential(
+            nn.LayerNorm(d_model),
+            nn.Linear(d_model, d_model),
+            nn.SiLU(),
+            nn.Dropout(dropout),
+            nn.Linear(d_model, d_model),
+            nn.Dropout(dropout),
+        )
 
     def forward(self, x):
-        out, _ = self.lstm_1(x)
-        out = self.dropout_1(out)
-        out, _ = self.lstm_2(out)
-        out = self.dropout_2(out[:, -1, :])
-        out = self.relu(self.dense_1(out))
-        return self.dense_out(out).squeeze(-1)
+        return x + self.block(x)
+
+class DengueTabularResNet(nn.Module):
+    def __init__(self, n_features=38, d_model=16, n_blocks=1, dropout=0.3):
+        super().__init__()
+        self.input_layer = nn.Linear(n_features, d_model)
+        self.blocks = nn.ModuleList([ResNetBlock(d_model, dropout) for _ in range(n_blocks)])
+        self.head_norm = nn.LayerNorm(d_model)
+        self.head_act = nn.SiLU()
+        self.head_out = nn.Linear(d_model, 1)
+
+    def forward(self, x):
+        h = self.input_layer(x)
+        for block in self.blocks:
+            h = block(h)
+        h = self.head_act(self.head_norm(h))
+        return self.head_out(h).squeeze(-1)
 ```
 
-Sanity check training awal: **23 epoch** dijalankan tanpa error; train loss turun dari **0,5815** (epoch 1) menjadi **0,0199** (epoch 23). Ringkasan arsitektur (`model.summary()`) tersimpan di [`reports/lstm_model_summary.txt`](reports/lstm_model_summary.txt).
+| Evaluasi Split | MAE (kasus) | RMSE (kasus) | $R^2$ | MAPE (%) | Pearson $r$ |
+|---|---:|---:|---:|---:|---:|
+| **Training Set** (`3.653` baris) | `393,07` | `543,96` | `0,1866` | `111,26%` | — |
+| **Validation Harian** (`791` baris) | `372,04` | `435,18` | `-1,0890` | `305,86%` | `0,4718` |
+| **Validation Bulanan** (`26` bulan) | `362,67` | `425,52` | `-0,9873` | `302,99%` | `0,5299` |
+
+![Pelatihan dan Validasi Tabular ResNet](reports/figures/fig_15_resnet_val_training.png)
+
+Sanity check & temuan: **18 epoch** dijalankan (`train_loss` turun dari **1,2070** → **0,6947**), *best checkpoint* dicapai pada **epoch 6** (`val_loss = 0,5206`), dan Tabular ResNet mengungguli kedua model ML berbasis cuaca lain pada *Validation Set* (MAE `372,04` & RMSE `435,18` vs XGBoost Tuned RMSE `478,98` dan Ridge Tuned RMSE `479,61`), sekaligus mencatat korelasi arah musiman tertinggi (**Pearson $r = 0,5299$ bulanan**). Ringkasan arsitektur (`model.summary()`) tersimpan di [`reports/resnet_model_summary.txt`](reports/resnet_model_summary.txt).
 
 ---
 
@@ -484,7 +496,7 @@ project/
 │   ├── 03_model_design_advanced_ml.ipynb # [M] Model 2 - Advanced XGBoost (Bab 6.2)
 │   ├── 04_tuning_baseline_ml.ipynb       # [O] Tuning Varian Baseline Hold-out Val (Bab 6.1.6)
 │   ├── 04_tuning_advanced_ml.ipynb       # [O] Tuning & Overfitting Control XGBoost (Bab 6.2.4-6.2.5)
-│   └── 04_deep_learning_design.ipynb     # [M+O] Model 3 - LSTM, training awal (Bab 6.3)
+│   └── 04_deep_learning_design.ipynb     # [M+O] Model 3 - Tabular ResNet, training & validasi (Bab 6.3)
 ├── src/
 │   └── build_dataset.py       # Skrip integrasi & unduh fallback dataset
 ├── models/
@@ -492,13 +504,15 @@ project/
 │   ├── baseline_model.pkl              # Artefak model baseline terlatih (Bab 6.1)
 │   ├── baseline_damped_tuned.json      # Konfigurasi JSON baseline damped tuned
 │   ├── baseline_ridge_tuned.pkl        # Artefak model Ridge linear baseline tuned
+│   ├── resnet_model.pt                 # Checkpoint PyTorch Tabular ResNet terbaik (Bab 6.3)
 │   ├── xgboost_best.pkl                # Artefak model XGBoost validasi Bab 6.2
 │   ├── xgboost_best.json               # Konfigurasi JSON model XGBoost Bab 6.2
 │   ├── xgboost_tuned.pkl               # Artefak model XGBoost optimal Minggu 4 (Bab 6.2.4)
 │   └── xgboost_tuned.json              # Konfigurasi JSON model XGBoost optimal Minggu 4
 ├── reports/
-│   ├── figures/               # Grafik PNG hasil eksekusi notebook (fig_01 - fig_14)
-│   └── lstm_model_summary.txt # Ringkasan arsitektur LSTM (checklist Minggu 4)
+│   ├── figures/               # Grafik PNG hasil eksekusi notebook (fig_01 - fig_15)
+│   ├── resnet_model_summary.txt # Ringkasan arsitektur Tabular ResNet (checklist Minggu 4)
+│   └── resnet_val_evaluation.json # Metrik evaluasi Validation Set Tabular ResNet
 ├── .gitignore
 ├── requirements.txt
 └── README.md
@@ -526,6 +540,8 @@ project/
 ---
 
 ## DAFTAR PUSTAKA
+
+Gorishniy, Y., Rubachev, I., Khrulkov, V., & Babenko, A. (2021). Revisiting deep learning models for tabular data. *Advances in Neural Information Processing Systems (NeurIPS)*, 34, 18932-18943.
 
 Ichwani, A. S., & Wibawa, H. A. (2019). Prediksi angka kejadian Demam Berdarah Dengue (DBD) berdasarkan faktor cuaca menggunakan metode Extreme Learning Machine (Studi kasus Kecamatan Tembalang). *Jurnal IPTEK*, 23(1), 31-34. https://doi.org/10.31284/j.iptek.2019.v23i1.471
 

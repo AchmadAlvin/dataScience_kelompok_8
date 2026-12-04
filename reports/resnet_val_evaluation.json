@@ -1,0 +1,40 @@
+{
+  "model_name": "Tabular Residual Network (Tabular ResNet)",
+  "granularity": "daily_weather_to_monthly_target_plus2",
+  "developer": "Kelompok 8 / TRPL 5B",
+  "architecture": {
+    "d_model": 16,
+    "n_blocks": 1,
+    "dropout": 0.3,
+    "total_params": 1249,
+    "learning_rate": 5e-05,
+    "weight_decay": 0.1,
+    "batch_size": 64,
+    "epochs_run": 18,
+    "best_epoch": 6,
+    "best_val_loss_scaled": 0.5205736303073266
+  },
+  "metrics_train": {
+    "MAE": 393.0651,
+    "RMSE": 543.9609,
+    "R2": 0.1866,
+    "MAPE": 111.261
+  },
+  "metrics_validation_daily": {
+    "MAE": 372.0373,
+    "RMSE": 435.1797,
+    "R2": -1.089,
+    "MAPE": 305.8577
+  },
+  "metrics_validation_monthly": {
+    "MAE": 362.6696,
+    "RMSE": 425.5209,
+    "R2": -0.9873,
+    "MAPE": 302.9907
+  },
+  "pearson_r_daily": 0.4718,
+  "pearson_r_monthly": 0.5299,
+  "n_train_samples": 3653,
+  "n_val_samples": 791,
+  "n_features": 38
+}
