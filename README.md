@@ -389,6 +389,82 @@ Evaluasi dilakukan secara eksklusif pada **Validation Set (`791` baris harian / 
 2. **Validasi Siklus Biologis Cuaca (*Feature Importance*):** Fitur meteorologi paling dominan berdasarkan *Average Gain* adalah **`rain_days_roll30`** (jumlah hari hujan 30 hari terakhir), **`Tn_roll60_mean`** (rata-rata suhu minimum 60 hari), **`RH_avg_roll30_mean`**, **`RH_avg_roll14_mean`**, dan **`Tavg_roll60_mean`**. Ini membuktikan bahwa XGBoost murni memanfaatkan dinamika cuaca 14–60 hari sebagai sinyal prediktor 2 bulan ke depan.
 3. **Penjelasan Ilmiah Pergeseran Distribusi (*COVID-19 Regime Shift*):** Nilai $R^2$ validasi yang masih negatif (`-1,9878`) terjadi karena rata-rata kasus pada *Training Set* (2010–2020) adalah **`718,62` kasus/bulan**, sedangkan *Validation Set* (Mei 2020 – Juni 2022) jatuh tepat di masa pandemi COVID-19 (PSBB/PPKM) ketika kasus turun separuhnya menjadi **`362,84` kasus/bulan** (bahkan 36–77 kasus pada akhir 2020). Karena XGBoost memprediksi murni dari `38` fitur cuaca tanpa mengetahui `dengue_prev_known`, model tetap memproyeksikan risiko musim hujan normal Jakarta (korelasi arah musiman bulanan positif: `Pearson r = 0,2346`), yang berpotensi sangat berguna saat menghadapi rezim pasca-pandemi/KLB pada *Test Set* (`2022-07` s.d. `2024-07`).
 
+### 6.3 Model 3 — Deep Learning: Long Short-Term Memory (LSTM) `[M + O]`
+
+Detail kode, training, dan output tersedia pada [`notebooks/04_deep_learning_design.ipynb`](notebooks/04_deep_learning_design.ipynb).
+
+#### 6.3.1 Deskripsi Model `[M]`
+
+- **Nama Model:** `DengueLSTM` — LSTM dua lapis (*sequence-to-scalar regressor*).
+- **Jenis Deep Learning:** [x] Recurrent Neural Network (LSTM/GRU) — untuk data sekuensial/deret waktu.
+- **Alasan Pemilihan:**
+  1. Input berupa urutan **60 hari cuaca harian** (`[timesteps, features]`); LSTM memproses urutan tersebut dengan *cell state* dan tiga gerbang (*forget*, *input*, *output*) sehingga mampu menjaga informasi cuaca relevan tanpa *vanishing gradient*.
+  2. Sesuai jeda biologis DBD: genangan air → jentik → nyamuk dewasa → inkubasi virus → pasien tercatat membutuhkan sekitar **30–60 hari**. LSTM mempelajari akumulasi hujan, kelembapan, dan suhu pada jendela tersebut.
+  3. Melengkapi *inductive bias* XGBoost: XGBoost memperlakukan setiap baris harian sebagai tabular independen dan mengandalkan fitur *rolling* buatan, sedangkan LSTM memodelkan dependensi temporal secara eksplisit melalui *weight sharing* antar waktu.
+  4. Tetap **bukan peramalan rekursif multi-langkah**: satu jendela cuaca dipetakan menjadi **satu skalar** kasus bulan `t+2`; tidak ada umpan balik prediksi menjadi input bulan berikutnya (sesuai formulasi *fixed-horizon regression* Bab 2.2).
+
+#### 6.3.2 Arsitektur, Hypothesis Space & Inductive Bias `[M]`
+
+- **Model family / arsitektur:** Recurrent Neural Network dengan dua lapis LSTM.
+- **Hypothesis Space ($\mathcal{H}$):** himpunan fungsi kontinu yang diparameterisasi oleh bobot LSTM dan *dense layer*:
+  $$\mathcal{H}=\left\lbrace f_\theta:\mathbb{R}^{60\times 38}\rightarrow\mathbb{R}\;\middle|\;\theta\in\Theta\right\rbrace$$
+  yang memetakan urutan 60 hari cuaca menjadi estimasi kasus DBD bulan `t+2`.
+- **Inductive Bias / Asumsi:**
+  1. **Recurrence & weight sharing:** pola yang sama dapat muncul pada posisi waktu berbeda; parameter LSTM dipakai ulang di setiap *timestep*.
+  2. **Gating:** tidak semua hari sama pentingnya; gerbang LSTM belajar memilih informasi cuaca yang relevan dan membuang yang sudah basi.
+  3. **Lokalitas temporal:** informasi terdekat dan akumulasi beberapa minggu terakhir lebih relevan daripada urutan yang sangat jauh.
+  4. **Asumsi data:** hubungan cuaca–DBD non-linear dan bergantung pada urutan waktu; observasi efektif terbatas (~120 bulan), sehingga *dropout* dan *early stopping* wajib.
+
+**Deskripsi Layer:**
+
+| Layer | Konfigurasi | Output Shape | Parameter |
+|---|---|---:|---:|
+| Input | 60 *timesteps* × 38 fitur | `(batch, 60, 38)` | 0 |
+| LSTM 1 | 64 unit, `batch_first=True` | `(batch, 60, 64)` | 26.624 |
+| Dropout 1 | rate 0.2 | `(batch, 60, 64)` | 0 |
+| LSTM 2 | 32 unit, `batch_first=True` | `(batch, 60, 32)` | 12.544 |
+| Dropout 2 | rate 0.2 | `(batch, 32)` | 0 |
+| Dense 1 | 16 unit, ReLU | `(batch, 16)` | 528 |
+| Dense Output | 1 unit (regresi) | `(batch, 1)` | 17 |
+| **Total** | | | **39.713** |
+
+#### 6.3.3 Input & Preprocessing Khusus `[M]`
+
+- **Input shape:** `(samples, 60, 38)` — 60 hari cuaca harian × 38 fitur.
+- **Standardisasi fitur:** memakai `StandardScaler` yang sudah di-*fit* eksklusif pada `X_train` di Bab 5.3; file `train_scaled.csv` dan `val_scaled.csv` dipakai langsung tanpa *fit* ulang.
+- **Standardisasi target:** `StandardScaler` di-*fit* hanya pada target *training*, lalu prediksi di-*inverse transform* sebelum metrik dihitung. Ini membantu konvergensi Adam tanpa mengubah satuan evaluasi (kasus).
+- **Sliding window:** setiap sampel = 60 hari cuaca berakhir di hari $t$, target = kasus bulan $t+2$.
+- **Tanpa augmentasi:** augmentasi sintetis tidak dipakai karena berisiko merusak pola musiman dan akumulasi cuaca yang justru menjadi sinyal utama.
+- **Anti-leakage:** window validation memakai cuaca 59 hari terakhir dari *training* sebagai *lookback* (masa lalu, bukan target), tetapi target tetap milik partisi validation. **Test set tidak dimuat sama sekali.**
+- **Jumlah sampel:** **3.594 window training** (berkurang 59 hari karena *warm-up* 60 hari pertama; seluruh 120 bulan target training tetap terwakili) dan **791 window validation**.
+
+#### 6.3.5 Implementasi `[M + O]`
+
+Model didefinisikan sebagai `nn.Module` PyTorch dengan dua lapis LSTM, dropout, dan dua *dense layer*. Training memakai `MSELoss`, Adam (`lr=1e-3`), batch 32, maksimum 100 epoch dengan minimal 10 epoch, *early stopping* (`patience=12`) berbasis `val_loss`, dan `ReduceLROnPlateau`. Seluruh kode dan output eksekusi tersedia di [`notebooks/04_deep_learning_design.ipynb`](notebooks/04_deep_learning_design.ipynb).
+
+```python
+class DengueLSTM(nn.Module):
+    def __init__(self, n_features=38, hidden_1=64, hidden_2=32, dropout=0.2):
+        super().__init__()
+        self.lstm_1 = nn.LSTM(n_features, hidden_1, batch_first=True)
+        self.dropout_1 = nn.Dropout(dropout)
+        self.lstm_2 = nn.LSTM(hidden_1, hidden_2, batch_first=True)
+        self.dropout_2 = nn.Dropout(dropout)
+        self.dense_1 = nn.Linear(hidden_2, 16)
+        self.relu = nn.ReLU()
+        self.dense_out = nn.Linear(16, 1)
+
+    def forward(self, x):
+        out, _ = self.lstm_1(x)
+        out = self.dropout_1(out)
+        out, _ = self.lstm_2(out)
+        out = self.dropout_2(out[:, -1, :])
+        out = self.relu(self.dense_1(out))
+        return self.dense_out(out).squeeze(-1)
+```
+
+Sanity check training awal: **23 epoch** dijalankan tanpa error; train loss turun dari **0,5815** (epoch 1) menjadi **0,0199** (epoch 23). Ringkasan arsitektur (`model.summary()`) tersimpan di [`reports/lstm_model_summary.txt`](reports/lstm_model_summary.txt).
+
 ---
 
 ## REPRODUCIBILITY & STRUKTUR REPOSITORI
@@ -407,7 +483,8 @@ project/
 │   ├── 03_model_design_baseline_ml.ipynb # [M] Model 1 - Baseline (Bab 6.1)
 │   ├── 03_model_design_advanced_ml.ipynb # [M] Model 2 - Advanced XGBoost (Bab 6.2)
 │   ├── 04_tuning_baseline_ml.ipynb       # [O] Tuning Varian Baseline Hold-out Val (Bab 6.1.6)
-│   └── 04_tuning_advanced_ml.ipynb       # [O] Tuning & Overfitting Control XGBoost (Bab 6.2.4-6.2.5)
+│   ├── 04_tuning_advanced_ml.ipynb       # [O] Tuning & Overfitting Control XGBoost (Bab 6.2.4-6.2.5)
+│   └── 04_deep_learning_design.ipynb     # [M+O] Model 3 - LSTM, training awal (Bab 6.3)
 ├── src/
 │   └── build_dataset.py       # Skrip integrasi & unduh fallback dataset
 ├── models/
@@ -420,7 +497,8 @@ project/
 │   ├── xgboost_tuned.pkl               # Artefak model XGBoost optimal Minggu 4 (Bab 6.2.4)
 │   └── xgboost_tuned.json              # Konfigurasi JSON model XGBoost optimal Minggu 4
 ├── reports/
-│   └── figures/               # Grafik PNG hasil eksekusi notebook (fig_01 - fig_14)
+│   ├── figures/               # Grafik PNG hasil eksekusi notebook (fig_01 - fig_14)
+│   └── lstm_model_summary.txt # Ringkasan arsitektur LSTM (checklist Minggu 4)
 ├── .gitignore
 ├── requirements.txt
 └── README.md
@@ -443,6 +521,7 @@ project/
    - `notebooks/03_model_design_advanced_ml.ipynb`
    - `notebooks/04_tuning_baseline_ml.ipynb`
    - `notebooks/04_tuning_advanced_ml.ipynb`
+   - `notebooks/04_deep_learning_design.ipynb`
 
 ---
 
