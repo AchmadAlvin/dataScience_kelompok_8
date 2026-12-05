@@ -544,6 +544,133 @@ Residual blocks: 1
 
 ---
 
+## BAB VII. EVALUATION `[P]`
+
+Detail kode, metrik harian & bulanan, contoh prediksi *Test Set*, dan eksperimen iterasi tersedia pada [`notebooks/06_evaluation_test.ipynb`](notebooks/06_evaluation_test.ipynb) serta arsip JSON [`reports/test_evaluation_results.json`](reports/test_evaluation_results.json).
+
+### 7.1 Metrik Evaluasi
+
+Karena tugas penelitian berupa **regresi kontinu** untuk memprediksi jumlah kasus DBD bulanan 2 bulan ke depan (`target_dengue_m2`), evaluasi menggunakan kombinasi **4 metrik regresi standar + 1 korelasi arah**:
+- **MAE (*Mean Absolute Error*, satuan: kasus):** mengukur rata-rata selisih absolut prediksi vs aktual sehingga langsung bermakna operasional bagi dinas kesehatan.
+- **RMSE (*Root Mean Squared Error*, satuan: kasus):** memberi penalti lebih besar pada kesalahan ekstrem (misalnya lonjakan KLB 2024) dan selaras langsung dengan fungsi *loss* pelatihan `MSE` (Bab 2.2).
+- **$R^2$ (*Koefisien Determinasi*):** mengukur seberapa jauh model mengungguli tebakan rata-rata konstan ($R^2 = 0$), krusial untuk mendeteksi pergeseran rezim (*regime shift*).
+- **MAPE (*Mean Absolute Percentage Error*, %):** mengukur galat relatif terhadap nilai aktual.
+- **Pearson $r$ (harian & bulanan):** mengukur keselarasan arah fluktuasi musiman antara sinyal prediksi dan kasus aktual.
+
+**Justifikasi pemilihan metrik:** Selaras dengan *Objective* di Bab 2.2 (meminimalkan `MSE`) dan tujuan di Bab 1.3 serta Bab 3.4. Satu metrik saja tidak cukup: MAE menyamarkan kegagalan fatal pada puncak KLB; RMSE terlalu sensitif pada sedikit bulan ekstrem; sedangkan $R^2$ dapat bernilai negatif saat terjadi pergeseran level pandemi meskipun model tetap menangkap arah musiman (terbaca lewat Pearson $r$).
+
+### 7.2 Hasil Evaluasi Model (pada Test Set)
+
+> *Semua prediksi dievaluasi pada **Test Set** (`data/processed/test.csv` dan `test_scaled.csv`: `762` baris harian / `25` bulan target `2022-07` s.d. `2024-07`, rata-rata `739,38` kasus/bulan) yang tidak pernah dipakai saat training maupun tuning (dievaluasi sekali untuk model terbekukan Bab 6).*
+
+#### 7.2.1 Model 1 (Baseline)
+
+Evaluasi dilakukan pada Baseline utama Bab 6.1 (**Naive Persistence**) dan varian hasil tuning Bab 6.1.6 (**Damped Persistence** `alpha=0,70` & pembanding linear **Ridge Cuaca Tuned** `alpha=50.000`):
+
+```text
+Model 1a — Naive Persistence (alpha=1,0):
+- Test MAE  : 578,99 kasus
+- Test RMSE : 1.017,11 kasus
+- Test R²   : -0,5894
+- Test MAPE : 71,49%
+- Pearson r : 0,0618 (harian) | 0,0602 (bulanan)
+
+Model 1b — Damped Persistence Tuned (alpha=0,70):
+- Test MAE  : 535,56 kasus | Test RMSE: 908,64 kasus | Test R²: -0,2685 | MAPE: 80,87%
+
+Model 1c — Ridge Cuaca Tuned (alpha=50.000, 38 fitur cuaca):
+- Test MAE  : 511,03 kasus | Test RMSE: 746,37 kasus | Test R²: +0,1441 | MAPE: 103,79% | r bulanan: 0,5463
+```
+
+#### 7.2.2 Model 2 (Advanced/ML — XGBoost Tuned)
+
+```text
+Model 2 — XGBoost Tuned (RandomizedSearchCV, 38 fitur cuaca):
+- Test MAE  : 483,00 kasus (bulanan: 476,32 kasus)
+- Test RMSE : 729,33 kasus (bulanan: 724,49 kasus)
+- Test R²   : +0,1828 (bulanan: +0,2012)
+- Test MAPE : 99,38%
+- Pearson r : 0,4838 (harian) | 0,5674 (bulanan)
+```
+
+![Feature Importance Model 2 dan Model 3](reports/figures/fig_19_test_xgb_feature_importance.png)
+
+*Feature Importance (`Gain`)* pada model final mengonfirmasi dominasi fitur cuaca akumulatif: **`rain_days_roll30` (`49,77%`)**, **`RH_avg_roll14_mean` (`6,69%`)**, **`RR_roll30_sum` (`6,32%`)**, **`Tn_roll60_mean` (`5,60%`)**, dan **`RH_avg_roll30_mean` (`4,31%`)**.
+
+#### 7.2.3 Model 3 (Deep Learning — Tabular ResNet E1)
+
+```text
+Model 3 — DengueTabularResNet E1 (1.249 parameter, 38 fitur cuaca):
+- Test MAE  : 500,91 kasus (bulanan: 501,88 kasus)
+- Test RMSE : 758,86 kasus (bulanan: 758,63 kasus)
+- Test R²   : +0,1153 (bulanan: +0,1242)
+- Test MAPE : 94,22%
+- Pearson r : 0,3804 (harian) | 0,4292 (bulanan)
+```
+
+![Prediksi dan Residual Test Set Ketiga Model](reports/figures/fig_18_test_model_predictions.png)
+
+**Contoh Prediksi *Test Set* Model 3 (`Tabular ResNet E1`) — 5 Paling Akurat & 5 Meleset Terbesar:**
+
+| Kategori | `target_ym` | Aktual | Prediksi ResNet | Error (`Aktual - Pred`) | Prediksi XGBoost | Prediksi Naive |
+|---|---|---:|---:|---:|---:|---:|
+| Akurat #1 | `2024-02` | `767,0` | `729,13` | `+37,87` | `886,52` | `118,0` |
+| Akurat #2 | `2024-07` | `712,0` | `560,21` | `+151,79` | `677,47` | `3.164,0` |
+| Akurat #3 | `2022-08` | `640,0` | `803,04` | `-163,04` | `946,92` | `1.055,0` |
+| Akurat #4 | `2022-11` | `428,0` | `599,06` | `-171,06` | `495,37` | `640,0` |
+| Akurat #5 | `2022-10` | `358,0` | `551,08` | `-193,08` | `479,24` | `964,0` |
+| Meleset #1 (KLB) | `2024-04` | `3.164,0` | `839,62` | `+2.324,38` | `1.003,17` | `310,0` |
+| Meleset #2 (KLB) | `2024-05` | `3.019,0` | `847,22` | `+2.171,78` | `944,52` | `767,0` |
+| Meleset #3 (KLB) | `2024-03` | `2.204,0` | `802,84` | `+1.401,16` | `851,56` | `117,0` |
+| Meleset #4 | `2023-02` | `434,0` | `905,51` | `-471,51` | `838,34` | `428,0` |
+| Meleset #5 | `2023-04` | `499,0` | `954,89` | `-455,89` | `764,82` | `525,0` |
+
+### 7.3 Perbandingan Ketiga Model
+
+| Model | Test MAE | Test RMSE | Test $R^2$ | Test MAPE (%) | Pearson $r$ (Bulanan) | Training Time (detik) | Inference Time (detik) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **Baseline (Model 1a — Naive `α=1.0`)** | `578,99` | `1.017,11` | `-0,5894` | **`71,49%`** | `0,0602` | `0,0005s` | `0,000094s` |
+| **Baseline (Model 1b — Damped `α=0.7`)** | `535,56` | `908,64` | `-0,2685` | `80,87%` | `0,0602` | `0,0001s` | **`0,000042s`** |
+| **Baseline (Model 1c — Ridge `α=50.000`)** | `511,03` | `746,37` | `+0,1441` | `103,79%` | `0,5463` | `0,0059s` | `0,002502s` |
+| **Advanced (Model 2 — XGBoost Tuned)** | **`483,00`** | **`729,33`** | **`+0,1828`** | `99,38%` | **`0,5674`** | `0,1599s` | `0,007334s` |
+| **Deep Learning (Model 3 — Tabular ResNet E1)** | `500,91` | `758,86` | `+0,1153` | `94,22%` | `0,4292` | `3,7182s` | `0,000666s` |
+
+*(Catatan waktu eksekusi: seluruh waktu diukur memakai `time.perf_counter()` pada CPU yang sama untuk 1× pelatihan pada `Train` `3.653` baris dan 1× inferensi batch pada `Test` `762` baris.)*
+
+![Perbandingan Metrik Test Set dan Generalization Gap](reports/figures/fig_20_test_comparison_bars.png)
+
+### 7.4 Analisis Hasil
+
+1. **Model Terbaik (Pra-Iterasi):** **XGBoost Tuned (Model 2)** merupakan model terbaik pada *Test Set* dengan **Test MAE `483,00`**, **Test RMSE `729,33`**, **Test $R^2 = +0,1828$** (`+0,2012` bulanan), dan korelasi musiman tertinggi (**Pearson $r = 0,5674$** bulanan). Seluruh tiga model berbasis cuaca (`XGBoost`, `Ridge`, `Tabular ResNet`) berhasil mencatat $R^2$ positif pada *Test Set* pasca-pandemi.
+2. **Perbandingan dengan Baseline:** Dibandingkan **Naive Persistence** (`RMSE 1.017,11`, `MAE 578,99`, $R^2 -0,5894$), **XGBoost Tuned** memangkas **Test RMSE sebesar `28,3%`** dan **Test MAE sebesar `16,6%`**, sedangkan **Tabular ResNet E1** memangkas **Test RMSE sebesar `25,4%`** dan **Test MAE sebesar `13,5%`**. Bahkan dibanding **Damped Persistence Tuned** (`RMSE 908,64`), XGBoost unggul **`19,7%`** pada RMSE.
+3. **Trade-off:** Model baseline *persistence* hampir instan (`< 0,001s`) namun lumpuh ketika terjadi lonjakan KLB; **XGBoost Tuned** memberikan kompromi terbaik antara akurasi tertinggi, pelatihan sangat cepat (`0,16s`), dan transparansi fitur; sementara **Tabular ResNet E1** memerlukan pelatihan terlama (`3,72s` untuk 18 epoch) namun menghasilkan **inferensi batch paling cepat (`0,00067s`, ~11× lebih cepat dari XGBoost)** di antara model berbasis cuaca serta lebih stabil saat rezim turun di *Validation Set* (`Val MAE 371,30`).
+4. **Error Analysis:** Sumber error terbesar berada pada gelombang **KLB Maret–Mei 2024** (`2.204`, `3.164`, dan `3.019` kasus). Model berbasis cuaca mendeteksi tren kenaikan tepat waktu sejak `2024-02` (`ResNet 729,13` vs `Aktual 767,00`), tetapi prediksinya mentok di rentang `800–1.091` kasus karena tidak memiliki konteks besaran kasus yang sedang meledak. Sebaliknya, **Naive Persistence** mengalami *phase lag* 3 bulan paling parah: memprediksi `117` saat aktual `2.204` (`2024-03`) dan memprediksi `3.164` saat kasus sudah turun ke `712` (`2024-07`). Selain itu, pada transisi tahun `2023` (`189–499` kasus), model murni cuaca sedikit *overestimate* (`~700–950`) karena hanya membaca pola hujan normal.
+5. **Overfitting/Underfitting & Generalization Gap:**
+
+| Model | Train RMSE | Val RMSE (COVID) | Test RMSE (Post-COVID+KLB) | Train $R^2$ | Val $R^2$ | Test $R^2$ |
+|---|---:|---:|---:|---:|---:|---:|
+| **Naive Persistence (`α=1.0`)** | `711,39` | `357,55` | `1.017,11` | `-0,3911` | `-0,4102` | `-0,5894` |
+| **Damped Persistence (`α=0.7`)** | `611,44` | `327,19` | `908,64` | `-0,0277` | `-0,1809` | `-0,2685` |
+| **Ridge Cuaca (`α=50.000`)** | `532,87` | `479,61` | `746,37` | `0,2195` | `-1,5374` | `+0,1441` |
+| **XGBoost Tuned** | `463,45` | `478,98` | **`729,33`** | `0,4096` | `-1,5307` | **`+0,1828`** |
+| **Tabular ResNet E1** | `544,09` | `434,26` | `758,86` | `0,1863` | `-1,0802` | `+0,1153` |
+
+   Terlihat jelas bahwa `Val R²` negatif pada semua model cuaca bukan akibat *overfitting*, melainkan **pergeseran distribusi era PSBB COVID-19** (`Val mean = 362,84` vs `Train mean = 718,62`); ketika memasuki `Test Set` pasca-pandemi (`mean = 739,38`), seluruh model cuaca kembali menggeneralisasi secara positif ($R^2 = +0,1153$ s.d. $+0,1828$). Sebaliknya, **Tabular ResNet E1** cenderung *mild underfitting* pada puncak tinggi (`Train R² = 0,1863`) karena regularisasi berat dan *early stopping* pada epoch 6 saat validasi era COVID.
+6. **Kesesuaian Inductive Bias:** Asumsi *persistence statis* (Bab 6.1.2) terbukti gagal total pada transisi KLB (`r = 0,06`). Asumsi *threshold splits* ortogonal pada **XGBoost** (Bab 6.2.2) terbukti paling sesuai karena curah hujan dan hari hujan memiliki ambang batas biologis nyamuk (`rain_days_roll30 = 49,77% gain`). *Residual identity prior* **Tabular ResNet** (Bab 6.3.2) efektif menahan *overfitting* pada ~120 bulan latih, namun proyeksi halusnya meratakan lonjakan ekstrem.
+
+### 7.5 Umpan Balik Lifecycle (Iterasi `L -> M -> O`)
+
+Berdasarkan temuan evaluasi `[P]`, dijalankan dua eksperimen umpan balik (`[L]` dan `[L + M]`) yang dilatih murni di `Train` + validasi di `Val` lalu dievaluasi ulang secara transparan pada `Test Set`:
+
+| Temuan dari Evaluasi `[P]` | Tahap yang Diperbaiki | Tindakan | Dampak pada Metrik (Sebelum → Sesudah) |
+|---|---|---|---|
+| Distribusi target miring tajam (`skewness = 2,022`) membuat prediksi `MSE` tertarik ke rata-rata latih (`718,62`) dan ber-error tinggi di tahun `2020–2023` | `[L]` Transformasi Target (`data`) | Melatih ulang **Tabular ResNet E1** & **XGBoost Tuned** menggunakan target `log1p(target_dengue_m2)` lalu membalikkan lewat `expm1(...)` | **ResNet `log1p`:** `Val MAE` **`371,30 → 272,03`** (`-26,7%`), `Val RMSE` **`434,26 → 318,72`** (mengalahkan Damped `327,19`!), `Test MAE` **`500,91 → 428,90`** (`-14,4%`), `Test MAPE` **`94,22% → 51,76%`** *(trade-off `Test RMSE 758,86 → 795,40` karena konservatif di puncak KLB)*.<br>**XGBoost `log1p`:** `Test MAE` **`483,00 → 410,33`** (`-15,0%`), `Test MAPE` **`99,38% → 55,59%`** *(trade-off `Test RMSE 729,33 → 764,70`)*. |
+| Model murni cuaca (`38` fitur) memiliki korelasi musiman baik (`r = 0,57`) namun tidak mengetahui level kasus aktual terkini saat transisi `2023` & awal KLB `2024` | `[L + M]` Fitur Kausal Hibrida (`data + model`) | Menambahkan `1` fitur kasus terakhir terbit (`dengue_prev_known`) menjadi **`39` fitur kausal** pada **XGBoost Tuned** (`raw y` dan `log1p(y)`) | **XGBoost Hybrid 39 (`raw y`):** memperbaiki **semua metrik serempak** — `Val RMSE 478,98 → 463,09`, **`Test MAE 483,00 → 464,76`**, **`Test RMSE 729,33 → 719,86`**, **`Test R² +0,1828 → +0,2039`**, **`Pearson r bulanan 0,5674 → 0,6172`**.<br>**XGBoost Hybrid 39 + `log1p(y)`:** mencetak **`Val MAE 270,08`**, **`Val RMSE 307,18`**, dan **`Test MAE terbaik mutlak 399,48` (`MAPE 47,91%`)** *(trade-off `Test RMSE 785,89`)*. |
+
+![Dampak Iterasi Umpan Balik Lifecycle pada Test Set](reports/figures/fig_21_lifecycle_feedback_iteration.png)
+
+---
+
 ## REPRODUCIBILITY & STRUKTUR REPOSITORI
 
 ### Struktur Folder Proyek
@@ -562,7 +689,8 @@ project/
 │   ├── 04_tuning_baseline_ml.ipynb       # [O] Tuning Varian Baseline Hold-out Val (Bab 6.1.6)
 │   ├── 04_tuning_advanced_ml.ipynb       # [O] Tuning & Overfitting Control XGBoost (Bab 6.2.4-6.2.5)
 │   ├── 04_deep_learning_design.ipynb     # [M+O] Model 3 - Tabular ResNet, training awal (Bab 6.3)
-│   └── 05_deep_learning_optimization.ipynb # [O] Optimasi & diagnosis Model 3 (Bab 6.3.4-6.3.7)
+│   ├── 05_deep_learning_optimization.ipynb # [O] Optimasi & diagnosis Model 3 (Bab 6.3.4-6.3.7)
+│   └── 06_evaluation_test.ipynb          # [P] Evaluasi Final Test Set & Umpan Balik Lifecycle (Bab 7)
 ├── src/
 │   └── build_dataset.py       # Skrip integrasi & unduh fallback dataset
 ├── models/
@@ -577,11 +705,12 @@ project/
 │   ├── xgboost_tuned.pkl               # Artefak model XGBoost optimal Minggu 4 (Bab 6.2.4)
 │   └── xgboost_tuned.json              # Konfigurasi JSON model XGBoost optimal Minggu 4
 ├── reports/
-│   ├── figures/               # Grafik PNG hasil eksekusi notebook (fig_01 - fig_17)
+│   ├── figures/               # Grafik PNG hasil eksekusi notebook (fig_01 - fig_21)
 │   ├── resnet_model_summary.txt # Ringkasan arsitektur Tabular ResNet awal
 │   ├── resnet_best_model_summary.txt # Ringkasan arsitektur model terbaik
 │   ├── resnet_val_evaluation.json # Metrik evaluasi awal Tabular ResNet
-│   └── resnet_optimization_results.json # Hasil empat eksperimen optimasi
+│   ├── resnet_optimization_results.json # Hasil empat eksperimen optimasi
+│   └── test_evaluation_results.json # Hasil evaluasi Test Set & iterasi Bab 7
 ├── .gitignore
 ├── requirements.txt
 └── README.md
@@ -606,6 +735,7 @@ project/
    - `notebooks/04_tuning_advanced_ml.ipynb`
    - `notebooks/04_deep_learning_design.ipynb`
    - `notebooks/05_deep_learning_optimization.ipynb`
+   - `notebooks/06_evaluation_test.ipynb`
 
 ---
 
