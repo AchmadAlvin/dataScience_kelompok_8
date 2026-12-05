@@ -491,14 +491,14 @@ Training memakai `MSELoss`, `AdamW`, early stopping, dan `ReduceLROnPlateau`. Wa
 
 #### 6.3.6 Training Process & Diagnosis Optimasi `[O]`
 
-Empat konfigurasi dijalankan pada validation set yang sama. Pemilihan model memakai MAE validasi sebagai acuan utama dan RMSE sebagai pembanding. E1 memakai konfigurasi yang sama dengan notebook 04. Angka pada tabel ini berasal dari eksekusi ulang di notebook 05, sehingga berbeda sedikit dari hasil notebook 04.
+Empat konfigurasi dijalankan pada validation set yang sama. Pemilihan model memakai MAE validasi sebagai acuan utama dan RMSE sebagai pembanding. E1 memakai konfigurasi yang sama dengan notebook 04. Angka pada tabel ini berasal dari eksekusi ulang di notebook 05, sehingga berbeda sedikit dari hasil notebook 04. Waktu training diukur dengan `time.perf_counter` pada CPU dan dapat berbeda sedikit antar eksekusi karena bergantung pada beban mesin.
 
 | Eksperimen | LR | Dropout | d_model | Batch | Parameter | Epoch | Best epoch | Train MAE | Val MAE | Val RMSE | Val R2 | Waktu (detik) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| E1 | `5e-5` | 0.3 | 16 | 64 | 1.249 | 18 | 6 | 392,86 | **371,30** | **434,26** | **-1,0802** | 2,08 |
-| E2 | `1e-4` | 0.3 | 16 | 64 | 1.249 | 15 | 3 | 392,27 | 372,37 | 435,99 | -1,0968 | 2,06 |
-| E3 | `5e-5` | 0.5 | 16 | 64 | 1.249 | 18 | 6 | 397,07 | 375,99 | 439,10 | -1,1268 | 2,25 |
-| E4 | `5e-5` | 0.3 | 32 | 32 | 3.521 | 14 | 2 | 380,36 | 469,66 | 562,77 | -2,4936 | 2,96 |
+| E1 | `5e-5` | 0.3 | 16 | 64 | 1.249 | 18 | 6 | 392,86 | **371,30** | **434,26** | **-1,0802** | 2,34 |
+| E2 | `1e-4` | 0.3 | 16 | 64 | 1.249 | 15 | 3 | 392,27 | 372,37 | 435,99 | -1,0968 | 2,00 |
+| E3 | `5e-5` | 0.5 | 16 | 64 | 1.249 | 18 | 6 | 397,07 | 375,99 | 439,10 | -1,1268 | 2,34 |
+| E4 | `5e-5` | 0.3 | 32 | 32 | 3.521 | 14 | 2 | 380,36 | 469,66 | 562,77 | -2,4936 | 3,26 |
 
 ![Loss dan MAE per Epoch Model Terbaik](reports/figures/fig_16_resnet_optimization_loss.png)
 
