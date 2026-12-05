@@ -671,7 +671,71 @@ Berdasarkan temuan evaluasi `[P]`, dijalankan dua eksperimen umpan balik (`[L]` 
 
 ---
 
-## REPRODUCIBILITY & STRUKTUR REPOSITORI
+## BAB VIII. CONCLUSION
+
+### 8.1 Kesimpulan Utama
+
+- **Model Terbaik:** Pada skema prediktor cuaca kausal (`38` fitur), **XGBoost Tuned (Model 2)** merupakan model terbaik di *Test Set* (`Test MAE = 483,00`, `Test RMSE = 729,33`, `Test R² = +0,1828`, `Pearson r bulanan = 0,5674`), mengungguli **Tabular ResNet E1** (`Test MAE = 500,91`, `Test RMSE = 758,86`, `Test R² = +0,1153`), **Ridge Cuaca Tuned** (`Test RMSE = 746,37`, `Test R² = +0,1441`), **Damped Persistence** (`Test RMSE = 908,64`, `Test R² = -0,2685`), dan **Naive Persistence** (`Test RMSE = 1.017,11`, `Test R² = -0,5894`). Setelah iterasi Umpan Balik Lifecycle (`Bab 7.5`), varian **XGBoost Hybrid `39` fitur (`raw y`)** meningkatkan kinerja lebih lanjut ke **`Test MAE = 464,76`**, **`Test RMSE = 719,86`**, **`Test R² = +0,2039`**, dan **`Pearson r = 0,6172`**.
+- **Alasan Keunggulan:** Pemisahan berbasis ambang batas ortogonal pada *tree ensemble* XGBoost mampu menangkap sifat *non-linear* dan ambang biologis perkembangbiakan *Aedes aegypti* (seperti jumlah hari hujan 30 hari `rain_days_roll30` yang menyumbang `49,77%` *gain*), sekaligus memprediksi kenaikan risiko tanpa *phase lag* 3 bulan seperti model *persistence*. Sementara itu, **Tabular ResNet E1** menunjukkan ketahanan stabil saat penurunan kasus (`Val MAE = 371,30`) dan waktu inferensi batch tercepat di antara model cuaca (`0,000666s`).
+- **Pencapaian Goals (Bab 1.3):**
+  1. *Integrasi & fitur lag (`1.3.1`):* **Tercapai** — `5.265` baris harian BMKG + OpenDengue (`5.206` efektif) terolah bersih ke dalam `38` fitur cuaca kausal harian & *rolling* 7–60 hari tanpa kebocoran data.
+  2. *Desain & partisi kronologis (`1.3.2`):* **Tercapai** — ketiga paradigma (**Naive/Damped Baseline**, **XGBoost**, dan **Tabular ResNet**) dievaluasi pada partisi blok bulan konsisten (`70,2% / 15,2% / 14,6%`).
+  3. *Analisis pengaruh fitur jeda waktu (`1.3.3`):* **Tercapai** — terbukti fitur *rolling* 14–60 hari (`rain_days_roll30`, `RH_avg_roll14_mean`, `RR_roll30_sum`, `Tn_roll60_mean`) mendominasi keputusan model jauh melebihi cuaca 1 hari mentah.
+  4. *Perbandingan metrik objektif (`1.3.4`):* **Tercapai** — seluruh model dibandingkan lengkap memakai MAE, RMSE, $R^2$, MAPE, Pearson $r$, serta waktu *training* dan *inference*.
+  5. *Dukungan kewaspadaan dini SDG 3.3 (`1.3.5`):* **Tercapai sebagai alat bantu peringatan arah tren `+2 bulan`**, dengan catatan perlunya kalibrasi level pada kejadian KLB ekstrem.
+
+### 8.2 Key Insights
+
+- **Insight dari Data:**
+  1. **Validasi biologis `+2 bulan`:** Puncak curah hujan historis DKI Jakarta terjadi pada **Februari (`522,10 mm`)** dan puncak rata-rata kasus DBD muncul tepat **2 bulan setelahnya pada April (`1.330,43` kasus)** (`fig_02`).
+  2. **Akumulasi lebih bermakna dari cuaca sesaat:** Korelasi cuaca 1 hari terhadap target `+2 bulan` lemah (`RR = 0,177`), tetapi fitur *rolling* 30 hari melonjak (`RH_avg_roll30_mean = 0,475`; `rain_days_roll30 = 0,458`) karena nyamuk membutuhkan waktu kumulatif untuk berkembang biak (`fig_04`).
+  3. **Pergeseran rezim (*Regime Shift*) pandemi & KLB:** *Validation Set* (`2020–2022`) jatuh saat PSBB/PPKM COVID-19 (`mean = 362,84` kasus/bulan), separuh dari *Train* (`718,62`) dan *Test* (`739,38`), sementara KLB April 2024 melonjak ke `3.164` kasus. Faktor non-cuaca inilah yang membatasi prediksi murni meteorologis.
+- **Insight dari Modeling:**
+  1. **Pengendalian kapasitas wajib saat target bulanan berulang:** Meskipun input harian berjumlah `3.653` baris, label target unik pada *Train* tetap `120` bulan; tanpa regularisasi ketat (`n_estimators=23, reg_lambda=100` pada XGBoost dan `1.249` parameter + *early stopping* pada Tabular ResNet), model langsung menghafal hari-hari latih (*overfitting*).
+  2. **Sinergi cuaca + histori terkini & transformasi distribusi:** Model cuaca unggul membaca arah musiman tanpa keterlambatan fase (`r` hingga `0,57` vs `Naive 0,06`), dan penggabungan `log1p(y)` serta sinyal `dengue_prev_known` (`Bab 7.5`) membuktikan kompromi nyata antara error bulan normal (**Test MAE terbaik `399,48`**) dan deteksi KLB (**Test RMSE terbaik `719,86`**).
+
+### 8.3 Ringkasan per Tahap Lifecycle (`L -> M -> O -> P`)
+
+| Tahap | Keputusan Kunci | Pelajaran Utama |
+|---|---|---|
+| **L — Learning Problem** | Merumuskan masalah sebagai *fixed-horizon causal tabular regression* (`+2 bulan`), memisahkan partisi berdasarkan blok bulan kronologis, dan merekayasa `38` fitur cuaca harian + *rolling* 7–60 hari tanpa `dengue_lag`. | *Random split* pada data harian berlabel bulanan menyebabkan *100% data leakage*; pemisahan kronologis per bulan menjaga integritas evaluasi meski *Test* belum tersentuh. |
+| **M — Model Design** | Menetapkan `Naive Persistence` sebagai tolok ukur dasar tanpa cuaca, `XGBoost` untuk interaksi ambang non-linear, dan mengganti `LSTM` (*time-series*) menjadi `DengueTabularResNet` (`1.249` parameter) agar seluruh model konsisten tabular kausal. | Menyamakan representasi input antarmodel (*causal tabular `38` fitur*) membuat perbandingan algoritma adil (*apple-to-apple*) dan menghindari kebingungan paradigma sekuensial. |
+| **O — Optimization** | Melakukan *tuning* `GridSearchCV` / `RandomizedSearchCV` (`PredefinedSplit`) pada Baseline & XGBoost, serta 4 eksperimen optimasi (`E1–E4`) dengan `AdamW`, `Dropout`, `ReduceLROnPlateau`, dan *early stopping* pada Tabular ResNet. | Pada ~120 rezim bulan efektif, model lebih ringkas dengan regularisasi kuat (`XGB depth=5, n=23`; `ResNet d_model=16, 1 blok`) mengalahkan model berkapasitas besar. |
+| **P — Predict & Evaluate** | Mengevaluasi seluruh artefak terbekukan **sekali** pada *Test Set* (`2022-07` s.d. `2024-07`) memakai MAE, RMSE, $R^2$, MAPE, Pearson $r$, dan *timing*, lalu menjalankan 1 iterasi umpan balik transparan (`log1p(y)` & *Causal Hybrid `39` fitur*). | Model cuaca bangkit dari $R^2$ negatif di era COVID menjadi $R^2$ positif di *Test Set* (`+0,12` s.d. `+0,20`) dan mengalahkan *Naive*, tetapi puncak KLB `3.164` masih butuh konteks epidemiologis terkini. |
+
+### 8.4 Kontribusi Proyek
+
+- **Manfaat Praktis:** Memberikan prototipe mesin prediktif `+2 bulan` berbasis data cuaca terbuka BMKG yang dapat membantu Dinas Kesehatan DKI Jakarta menjadwalkan intervensi preventif (fogging, Pemberantasan Sarang Nyamuk/PSN, sosialisasi puskesmas, dan kesiapan logistik rumah sakit) lebih awal sebelum puncak kasus terjadi.
+- **Kontribusi terhadap SDGs:** Mendukung secara tidak langsung pencapaian **SDG 3 Target 3.3** (*menanggulangi penyakit menular tropis seperti DBD*) melalui penyediaan sistem *decision-support* kuantitatif yang terukur (`Test RMSE` turun `28,3%` dibanding *Naive Baseline*). **Keterbatasan kontribusi:** model ini bersifat prediktif-pendukung, tidak mengukur efektivitas intervensi medis/kebijakan kesehatan, serta tidak mencakup faktor sosial-perilaku (mobilitas, PSN, atau serotipe virus).
+- **Pembelajaran yang Didapat:** Pentingnya disiplin *anti-leakage* sejak *data preparation*, keselarasan antara desain fitur dengan asumsi algoritma (*inductive bias*), pembacaan jujur atas *regime shift* pandemi, serta penggunaan *lifecycle feedback loop* berbasis analisis residual nyata.
+
+---
+
+## BAB IX. KETERBATASAN & FUTURE WORK
+
+### 9.1 Keterbatasan Penelitian
+
+1. **Resolusi Target Bulanan vs Input Harian:** Data OpenDengue hanya tersedia secara bulanan sehingga ~30 baris harian per bulan berbagi nilai target identik; hal ini membatasi variasi target independen (`171` bulan total).
+2. **Absennya Variabel Non-Meteorologis:** Variabel epidemiologis dan perilaku seperti imunitas populasi pasca-KLB, serotipe dominan (DENV-1 s.d. DENV-4), kepadatan penduduk per kecamatan, mobilitas/PSBB, serta intensitas fogging belum tersedia dalam dataset.
+3. **Underprediction pada Puncak KLB Ekstrem:** Karena *loss* `MSE` dan bobot latih didominasi bulan-bulan normal/sedang (`median = 482` kasus), puncak KLB langka seperti April–Mei 2024 (`3.019–3.164` kasus) masih diestimasi terlalu rendah (`~840–1.091`).
+
+### 9.2 Rencana Pengembangan (*Future Work*)
+
+1. **Data Surveilans Mingguan & Spasial Per Wilayah:** Mengintegrasikan laporan kasus mingguan per kota/kabupaten administratif DKI Jakarta serta variabel non-cuaca (indeks mobilitas, angka bebas jentik/ABJ, dan riwayat serotipe).
+2. **Adopsi Model Hibrida & *Asymmetric Loss*:** Mengembangkan jalur produksi berbasis **Causal Hybrid (`39` fitur)** serta menguji *Quantile Loss* atau *Sample-Weighted MSE* agar penalti deteksi telat pada bulan KLB (`> 1.500` kasus) lebih diprioritaskan.
+3. **Ensemble Lintas Paradigma & *Rolling Retraining*:** Menggabungkan prediksi **XGBoost** dan **Tabular ResNet** (*stacking/blending*) disertai skema *sliding retraining* berkala tiap bulan agar bobot model beradaptasi terus terhadap pergeseran iklim dan rezim pasca-pandemi.
+
+---
+
+## BAB X. REPRODUCIBILITY, STRUKTUR REPOSITORI & CHECKLIST GITHUB
+
+| Komponen Finalisasi GitHub | Status | Verifikasi di Repositori |
+|---|---|---|
+| **Seluruh notebook berisi output eksekusi** | Terpenuhi | Notebook `01` s.d. `06` tersimpan lengkap beserta *stdout*, tabel HTML, dan `21` grafik tersemat. |
+| **`requirements.txt` rapi & kompatibel** | Terpenuhi | Memuat seluruh dependensi dengan batas versi minimal kompatibel (`numpy>=1.26.0`, `pandas>=2.2.0`, `scikit-learn>=1.5.0`, `xgboost>=2.0.0`, `torch>=2.0.0`, dll.). |
+| **README informatif lengkap (Bab I–X)** | Terpenuhi | Merangkum latar belakang, formulasi, EDA, data preparation, desain/tuning 3 model, evaluasi Test Set, iterasi umpan balik, kesimpulan, dan *future work*. |
+| **Struktur folder terorganisasi** | Terpenuhi | Terpisah rapi ke `notebooks/`, `src/`, `models/`, `reports/figures/`, dan `data/` lokal. |
+| **`.gitignore` mengecualikan file data/cache** | Terpenuhi | Mengecualikan folder `data/`, `.venv/`/`venv/`, `__pycache__/`, `.ipynb_checkpoints/`, `.vscode/`, dan file metadata OS. |
 
 ### Struktur Folder Proyek
 
