@@ -5,6 +5,7 @@ Jalankan dari root proyek:
 """
 
 from pathlib import Path
+import hashlib
 import json
 
 import altair as alt
@@ -62,27 +63,31 @@ def grouped_bar(
     )
 
 
+def file_sig(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()[:12]
+
+
 @st.cache_resource
-def get_model():
+def get_model(version: str):
     return demo_lib.load_model()
 
 
 @st.cache_data
-def get_samples() -> pd.DataFrame:
+def get_samples(version: str) -> pd.DataFrame:
     return demo_lib.load_samples()
 
 
 @st.cache_data
-def get_json(name: str) -> dict:
+def get_json(name: str, version: str) -> dict:
     return json.loads((REPORTS / name).read_text(encoding="utf-8"))
 
 
-model = get_model()
+model = get_model(file_sig(demo_lib.MODEL_PATH))
 features = demo_lib.model_features(model)
-samples = get_samples()
+samples = get_samples(file_sig(demo_lib.SAMPLES_PATH))
 monthly = demo_lib.monthly_table(samples, model, features)
-test_data = get_json("test_evaluation_results.json")
-tuning_data = get_json("xgboost_tuning_evaluation.json")
+test_data = get_json("test_evaluation_results.json", file_sig(REPORTS / "test_evaluation_results.json"))
+tuning_data = get_json("xgboost_tuning_evaluation.json", file_sig(REPORTS / "xgboost_tuning_evaluation.json"))
 
 st.title("Prediksi Kasus DBD DKI Jakarta, 2 Bulan ke Depan")
 st.caption(
