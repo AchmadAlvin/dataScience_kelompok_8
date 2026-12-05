@@ -16,16 +16,16 @@ SOURCE = ROOT / "data" / "processed" / "test.csv"
 OUTPUT = ROOT / "demo" / "demo_samples.csv"
 
 FEATURE_COLS = [
-    "Tn", "Tx", "Tavg", "RH_avg", "RR", "ss", "ff_x", "ff_avg",
-    "Tavg_roll7_mean", "RH_avg_roll7_mean", "RR_roll7_sum", "rain_days_roll7",
-    "ss_roll7_mean", "ff_avg_roll7_mean",
-    "Tavg_roll14_mean", "RH_avg_roll14_mean", "RR_roll14_sum", "rain_days_roll14",
-    "ss_roll14_mean", "ff_avg_roll14_mean",
-    "Tn_roll30_mean", "Tx_roll30_mean", "Tavg_roll30_mean", "RH_avg_roll30_mean",
-    "RR_roll30_sum", "rain_days_roll30", "ss_roll30_mean", "ff_avg_roll30_mean",
-    "Tn_roll60_mean", "Tx_roll60_mean", "Tavg_roll60_mean", "RH_avg_roll60_mean",
-    "RR_roll60_sum", "rain_days_roll60", "ss_roll60_mean", "ff_avg_roll60_mean",
-    "month_sin", "month_cos",
+    "suhu_min", "suhu_max", "suhu_rata2", "kelembapan", "curah_hujan", "lama_penyinaran", "angin_max", "angin_rata2",
+    "suhu_rata2_7hari", "kelembapan_rata2_7hari", "total_hujan_7hari", "hari_hujan_7hari",
+    "penyinaran_rata2_7hari", "angin_rata2_7hari",
+    "suhu_rata2_14hari", "kelembapan_rata2_14hari", "total_hujan_14hari", "hari_hujan_14hari",
+    "penyinaran_rata2_14hari", "angin_rata2_14hari",
+    "suhu_min_rata2_30hari", "suhu_max_rata2_30hari", "suhu_rata2_30hari", "kelembapan_rata2_30hari",
+    "total_hujan_30hari", "hari_hujan_30hari", "penyinaran_rata2_30hari", "angin_rata2_30hari",
+    "suhu_min_rata2_60hari", "suhu_max_rata2_60hari", "suhu_rata2_60hari", "kelembapan_rata2_60hari",
+    "total_hujan_60hari", "hari_hujan_60hari", "penyinaran_rata2_60hari", "angin_rata2_60hari",
+    "bulan_sin", "bulan_cos",
 ]
 
 

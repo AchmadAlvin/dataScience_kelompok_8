@@ -113,10 +113,39 @@ def ensure_raw_datasets(raw_dir: Path | None = None, allow_download: bool = True
 
 def _load_clean_daily_station_weather(raw_paths: dict[str, Path]) -> pd.DataFrame:
     """Memuat & membersihkan observasi cuaca harian BMKG dari dua stasiun referensi DKI Jakarta."""
-    num_cols = ["Tn", "Tx", "Tavg", "RH_avg", "RR", "ss", "ff_x", "ff_avg"]
+    num_cols = [
+        "suhu_min",
+        "suhu_max",
+        "suhu_rata2",
+        "kelembapan",
+        "curah_hujan",
+        "lama_penyinaran",
+        "angin_max",
+        "angin_rata2",
+    ]
+    clim_rename = {
+        "Tn": "suhu_min",
+        "Tx": "suhu_max",
+        "Tavg": "suhu_rata2",
+        "RH_avg": "kelembapan",
+        "RR": "curah_hujan",
+        "ss": "lama_penyinaran",
+        "ff_x": "angin_max",
+        "ff_avg": "angin_rata2",
+    }
+    orig_rename = {
+        "TN": "suhu_min",
+        "TX": "suhu_max",
+        "TAVG": "suhu_rata2",
+        "RH_AVG": "kelembapan",
+        "RR": "curah_hujan",
+        "SS": "lama_penyinaran",
+        "FF_X": "angin_max",
+        "FF_AVG": "angin_rata2",
+    }
 
     # 1. BMKG 2010-2020 (Stasiun 96741 Tanjung Priok, 96745 Kemayoran)
-    clim = pd.read_csv(raw_paths["climate"])
+    clim = pd.read_csv(raw_paths["climate"]).rename(columns=clim_rename)
     c_jkt = clim[clim["station_id"].isin([96741, 96745])].copy()
     c_jkt["date_dt"] = pd.to_datetime(c_jkt["date"], format="%d-%m-%Y", errors="coerce")
     for col in num_cols:
@@ -124,19 +153,8 @@ def _load_clean_daily_station_weather(raw_paths: dict[str, Path]) -> pd.DataFram
         c_jkt.loc[(c_jkt[col] >= 8888) | (c_jkt[col] < 0), col] = np.nan
 
     # 2. BMKG 2021-2024 (jak-pus = Kemayoran 96745, jak-ut = Tanjung Priok 96741)
-    orig = pd.read_csv(raw_paths["dengue_weather_2021_2024"])
+    orig = pd.read_csv(raw_paths["dengue_weather_2021_2024"]).rename(columns=orig_rename)
     orig["date_dt"] = pd.to_datetime(orig["DATE"], format="%d-%m-%Y", errors="coerce")
-    orig = orig.rename(
-        columns={
-            "TN": "Tn",
-            "TX": "Tx",
-            "TAVG": "Tavg",
-            "RH_AVG": "RH_avg",
-            "SS": "ss",
-            "FF_X": "ff_x",
-            "FF_AVG": "ff_avg",
-        }
-    )
     orig["station_id"] = orig["REG"].map({"jak-pus": 96745, "jak-ut": 96741})
     for col in num_cols:
         orig[col] = pd.to_numeric(orig[col], errors="coerce")
@@ -170,7 +188,16 @@ def build_daily_dataset(
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
     daily_station = _load_clean_daily_station_weather(raw_paths)
-    weather_cols = ["Tn", "Tx", "Tavg", "RH_avg", "RR", "ss", "ff_x", "ff_avg"]
+    weather_cols = [
+        "suhu_min",
+        "suhu_max",
+        "suhu_rata2",
+        "kelembapan",
+        "curah_hujan",
+        "lama_penyinaran",
+        "angin_max",
+        "angin_rata2",
+    ]
     daily_avg = daily_station.groupby("date_dt")[weather_cols].mean().sort_index()
 
     # Reindex kalender harian penuh 2010-01-01 s.d. 2024-05-31 agar berurutan tanpa celah tanggal
@@ -204,14 +231,14 @@ def build_daily_dataset(
         "month",
         "day",
         "day_of_year",
-        "Tn",
-        "Tx",
-        "Tavg",
-        "RH_avg",
-        "RR",
-        "ss",
-        "ff_x",
-        "ff_avg",
+        "suhu_min",
+        "suhu_max",
+        "suhu_rata2",
+        "kelembapan",
+        "curah_hujan",
+        "lama_penyinaran",
+        "angin_max",
+        "angin_rata2",
         "dengue_current_month",
         "dengue_prev_known",
         "target_ym",
@@ -245,32 +272,32 @@ def build_monthly_dataset(
     st_monthly = (
         daily_weather.groupby(["ym", "station_id"])
         .agg(
-            Tn=("Tn", "mean"),
-            Tx=("Tx", "mean"),
-            Tavg=("Tavg", "mean"),
-            RH_avg=("RH_avg", "mean"),
-            RR_mean=("RR", "mean"),
+            suhu_min=("suhu_min", "mean"),
+            suhu_max=("suhu_max", "mean"),
+            suhu_rata2=("suhu_rata2", "mean"),
+            kelembapan=("kelembapan", "mean"),
+            rata2_curah_hujan=("curah_hujan", "mean"),
             days=("days_in_month", "first"),
-            ss=("ss", "mean"),
-            ff_x=("ff_x", "max"),
-            ff_avg=("ff_avg", "mean"),
-            rain_days=("RR", lambda x: (x > 0).sum()),
+            lama_penyinaran=("lama_penyinaran", "mean"),
+            angin_max=("angin_max", "max"),
+            angin_rata2=("angin_rata2", "mean"),
+            hari_hujan=("curah_hujan", lambda x: (x > 0).sum()),
         )
         .reset_index()
     )
-    st_monthly["RR_total"] = st_monthly["RR_mean"] * st_monthly["days"]
+    st_monthly["total_curah_hujan"] = st_monthly["rata2_curah_hujan"] * st_monthly["days"]
 
     w_monthly = st_monthly.groupby("ym").agg(
-        Tn=("Tn", "mean"),
-        Tx=("Tx", "mean"),
-        Tavg=("Tavg", "mean"),
-        RH_avg=("RH_avg", "mean"),
-        RR_total=("RR_total", "mean"),
-        RR_mean=("RR_mean", "mean"),
-        rain_days=("rain_days", "mean"),
-        ss=("ss", "mean"),
-        ff_x=("ff_x", "mean"),
-        ff_avg=("ff_avg", "mean"),
+        suhu_min=("suhu_min", "mean"),
+        suhu_max=("suhu_max", "mean"),
+        suhu_rata2=("suhu_rata2", "mean"),
+        kelembapan=("kelembapan", "mean"),
+        total_curah_hujan=("total_curah_hujan", "mean"),
+        rata2_curah_hujan=("rata2_curah_hujan", "mean"),
+        hari_hujan=("hari_hujan", "mean"),
+        lama_penyinaran=("lama_penyinaran", "mean"),
+        angin_max=("angin_max", "mean"),
+        angin_rata2=("angin_rata2", "mean"),
     )
 
     dengue = pd.read_csv(raw_paths["opendengue"])
@@ -291,16 +318,16 @@ def build_monthly_dataset(
         "date",
         "year",
         "month",
-        "Tn",
-        "Tx",
-        "Tavg",
-        "RH_avg",
-        "RR_total",
-        "RR_mean",
-        "rain_days",
-        "ss",
-        "ff_x",
-        "ff_avg",
+        "suhu_min",
+        "suhu_max",
+        "suhu_rata2",
+        "kelembapan",
+        "total_curah_hujan",
+        "rata2_curah_hujan",
+        "hari_hujan",
+        "lama_penyinaran",
+        "angin_max",
+        "angin_rata2",
         "dengue_total",
     ]
     df_final = df_final[cols]

@@ -63,10 +63,10 @@ def monthly_table(
 def base_params(month_df: pd.DataFrame) -> dict[str, float]:
     """Nilai awal slider, diambil dari rata-rata bulan terpilih."""
     return {
-        "rain_days_30": float(month_df["rain_days_roll30"].mean()),
-        "rain_30": float(month_df["RR_roll30_sum"].mean()),
-        "rh_14": float(month_df["RH_avg_roll14_mean"].mean()),
-        "tn_60": float(month_df["Tn_roll60_mean"].mean()),
+        "rain_days_30": float(month_df["hari_hujan_30hari"].mean()),
+        "rain_30": float(month_df["total_hujan_30hari"].mean()),
+        "rh_14": float(month_df["kelembapan_rata2_14hari"].mean()),
+        "tn_60": float(month_df["suhu_min_rata2_60hari"].mean()),
     }
 
 
@@ -86,27 +86,27 @@ def apply_scenario(month_df: pd.DataFrame, params: dict[str, float], base: dict[
     delta_tn = params["tn_60"] - base["tn_60"]
 
     for window in RAIN_DAY_WINDOWS:
-        col = f"rain_days_roll{window}"
+        col = f"hari_hujan_{window}hari"
         out[col] = (out[col] + delta_days * window / 30.0).clip(0, window)
 
-        col = f"RR_roll{window}_sum"
+        col = f"total_hujan_{window}hari"
         out[col] = (out[col] + delta_rain * window / 30.0).clip(lower=0)
 
-    out["RR"] = (out["RR"] + delta_rain / 30.0).clip(lower=0)
+    out["curah_hujan"] = (out["curah_hujan"] + delta_rain / 30.0).clip(lower=0)
 
-    out["RH_avg"] = (out["RH_avg"] + delta_rh).clip(0, 100)
+    out["kelembapan"] = (out["kelembapan"] + delta_rh).clip(0, 100)
     for window in (7, 14, 30, 60):
-        col = f"RH_avg_roll{window}_mean"
+        col = f"kelembapan_rata2_{window}hari"
         out[col] = (out[col] + delta_rh).clip(0, 100)
 
-    out["Tn"] = out["Tn"] + delta_tn
-    out["Tx"] = out["Tx"] + delta_tn
-    out["Tavg"] = out["Tavg"] + delta_tn
+    out["suhu_min"] = out["suhu_min"] + delta_tn
+    out["suhu_max"] = out["suhu_max"] + delta_tn
+    out["suhu_rata2"] = out["suhu_rata2"] + delta_tn
     for window in (30, 60):
-        out[f"Tn_roll{window}_mean"] = out[f"Tn_roll{window}_mean"] + delta_tn
-        out[f"Tx_roll{window}_mean"] = out[f"Tx_roll{window}_mean"] + delta_tn
+        out[f"suhu_min_rata2_{window}hari"] = out[f"suhu_min_rata2_{window}hari"] + delta_tn
+        out[f"suhu_max_rata2_{window}hari"] = out[f"suhu_max_rata2_{window}hari"] + delta_tn
     for window in (7, 14, 30, 60):
-        out[f"Tavg_roll{window}_mean"] = out[f"Tavg_roll{window}_mean"] + delta_tn
+        out[f"suhu_rata2_{window}hari"] = out[f"suhu_rata2_{window}hari"] + delta_tn
 
     return out
 

@@ -6,46 +6,46 @@
     "colsample_bytree": 1.0,
     "learning_rate": 0.03,
     "max_depth": 4,
-    "min_child_weight": 30,
+    "min_child_weight": 20,
     "n_estimators": 30,
     "reg_alpha": 5.0,
     "reg_lambda": 50.0,
     "subsample": 0.8
   },
   "metrics_train_tuned": {
-    "MAE": 317.6033,
-    "RMSE": 432.6112,
-    "R2": 0.4856,
-    "MAPE": 91.3173
+    "MAE": 316.4293,
+    "RMSE": 433.7058,
+    "R2": 0.4829,
+    "MAPE": 91.2869
   },
   "metrics_validation_daily_tuned": {
-    "MAE": 431.1,
-    "RMSE": 520.4354,
-    "R2": -1.9878,
-    "MAPE": 366.2151
+    "MAE": 429.1947,
+    "RMSE": 515.6358,
+    "R2": -1.9329,
+    "MAPE": 363.749
   },
   "metrics_validation_monthly_tuned": {
-    "MAE": 426.9217,
-    "RMSE": 509.0491,
-    "R2": -1.8441,
-    "MAPE": 363.9484
+    "MAE": 425.8705,
+    "RMSE": 505.3824,
+    "R2": -1.8033,
+    "MAPE": 361.5988
   },
   "metrics_validation_daily_initial": {
-    "MAE": 556.7986,
-    "RMSE": 715.1764,
-    "R2": -4.6421,
-    "MAPE": 373.4056
+    "MAE": 584.0152,
+    "RMSE": 755.1296,
+    "R2": -5.29,
+    "MAPE": 390.3052
   },
-  "pearson_r_daily": 0.2049,
-  "pearson_r_monthly": 0.2346,
+  "pearson_r_daily": 0.2384,
+  "pearson_r_monthly": 0.2692,
   "n_train_samples": 3653,
   "n_val_samples": 791,
   "n_features": 38,
   "top_5_features_by_gain": [
-    "rain_days_roll30",
-    "Tn_roll60_mean",
-    "RH_avg_roll30_mean",
-    "RH_avg_roll14_mean",
-    "Tavg_roll60_mean"
+    "hari_hujan_30hari",
+    "suhu_min_rata2_60hari",
+    "kelembapan_rata2_14hari",
+    "suhu_rata2_60hari",
+    "kelembapan_rata2_7hari"
   ]
 }

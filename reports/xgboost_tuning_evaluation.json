@@ -3,16 +3,16 @@
   "winner": "RandomizedSearchCV",
   "before_tuning_default": {
     "train": {
-      "MAE": 23.7712,
-      "RMSE": 34.3443,
-      "R2": 0.9968,
-      "MAPE": 6.0388
+      "MAE": 22.9839,
+      "RMSE": 33.4067,
+      "R2": 0.9969,
+      "MAPE": 5.8726
     },
     "val": {
-      "MAE": 556.7986,
-      "RMSE": 715.1764,
-      "R2": -4.6421,
-      "MAPE": 373.4056
+      "MAE": 584.0152,
+      "RMSE": 755.1296,
+      "R2": -5.29,
+      "MAPE": 390.3052
     }
   },
   "grid_search": {
@@ -21,23 +21,23 @@
       "colsample_bytree": 1.0,
       "learning_rate": 0.03,
       "max_depth": 4,
-      "min_child_weight": 30,
+      "min_child_weight": 20,
       "n_estimators": 30,
       "reg_alpha": 5.0,
       "reg_lambda": 50.0,
       "subsample": 0.8
     },
     "train": {
-      "MAE": 317.6033,
-      "RMSE": 432.6112,
-      "R2": 0.4856,
-      "MAPE": 91.3173
+      "MAE": 316.4293,
+      "RMSE": 433.7058,
+      "R2": 0.4829,
+      "MAPE": 91.2869
     },
     "val": {
-      "MAE": 431.1,
-      "RMSE": 520.4354,
-      "R2": -1.9878,
-      "MAPE": 366.2151
+      "MAE": 429.1947,
+      "RMSE": 515.6358,
+      "R2": -1.9329,
+      "MAPE": 363.749
     }
   },
   "randomized_search": {
@@ -53,16 +53,16 @@
       "subsample": 0.8759
     },
     "train": {
-      "MAE": 335.141,
-      "RMSE": 463.4475,
-      "R2": 0.4096,
-      "MAPE": 101.2795
+      "MAE": 335.4339,
+      "RMSE": 464.793,
+      "R2": 0.4062,
+      "MAPE": 101.0486
     },
     "val": {
-      "MAE": 408.9578,
-      "RMSE": 478.9758,
-      "R2": -1.5307,
-      "MAPE": 358.58
+      "MAE": 412.2186,
+      "RMSE": 487.9442,
+      "R2": -1.6263,
+      "MAPE": 358.1696
     }
   }
 }

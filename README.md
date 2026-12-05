@@ -81,7 +81,7 @@ Rumusan teknis masalah pembelajaran mesin dan spesifikasi dataset dirangkum pada
 | :--- | :--- |
 | **Target Prediksi** | Jumlah kasus DBD bulanan pada **2 bulan ke depan** (`target_dengue_m2` pada `ym + 2 bulan`) di Provinsi DKI Jakarta berdasarkan kondisi cuaca harian terkini (`ym`). Jenis tugas adalah *Supervised Regression* berbasis *lead time* tetap (bukan peramalan *time-series* multi-tahun). |
 | **Objective Matematis** | Meminimalkan fungsi loss Mean Squared Error (MSE) selama proses pelatihan model. Evaluasi akhir dihitung menggunakan metrik MAE, RMSE, dan R² pada data uji kronologis. |
-| **Karakteristik Dataset** | Data sekunder integrasi surveilans kasus DBD bulanan OpenDengue DKI Jakarta dan data cuaca harian BMKG (Stasiun Kemayoran 96745 dan Tanjung Priok 96741 dari Kaggle Climate Data Daily IDN 2010-2020 serta Jakarta Dengue & Weather 2021-2024) pada resolusi **harian** dari 1 Januari 2010 sampai 31 Mei 2024 (**5.265 baris harian x 18 kolom**, dengan target kasus DBD 2 bulan ke depan `2010-03` s.d. `2024-07`). Variabel input cuaca harian mencakup Suhu (`Tn`, `Tx`, `Tavg`), Kelembapan (`RH_avg`), Curah Hujan (`RR`), Penyinaran Matahari (`ss`), dan Kecepatan Angin (`ff_x`, `ff_avg`) beserta ringkasan jendela 7–60 hari terakhir. |
+| **Karakteristik Dataset** | Data sekunder integrasi surveilans kasus DBD bulanan OpenDengue DKI Jakarta dan data cuaca harian BMKG (Stasiun Kemayoran 96745 dan Tanjung Priok 96741 dari Kaggle Climate Data Daily IDN 2010-2020 serta Jakarta Dengue & Weather 2021-2024) pada resolusi **harian** dari 1 Januari 2010 sampai 31 Mei 2024 (**5.265 baris harian x 18 kolom**, dengan target kasus DBD 2 bulan ke depan `2010-03` s.d. `2024-07`). Variabel input cuaca harian mencakup Suhu (`suhu_min`, `suhu_max`, `suhu_rata2`), Kelembapan (`kelembapan`), Curah Hujan (`curah_hujan`), Penyinaran Matahari (`lama_penyinaran`), dan Kecepatan Angin (`angin_max`, `angin_rata2`) beserta ringkasan jendela 7–60 hari terakhir. |
 | **Skema Partisi Data** | Data dibagi menjadi data latih (Train 70,2% / 120 bln), validasi (Validation 15,2% / 26 bln), dan uji (Test 14,6% / 25 bln) secara **kronologis berbasis blok bulan** tanpa pengacakan (*no shuffle*) agar hari-hari dalam bulan yang sama tidak terpecah dan tidak terjadi kebocoran data (*data leakage*). |
 
 ---
@@ -135,14 +135,14 @@ Semua model diuji menggunakan protokol eksperimen yang seragam pada partisi data
 | `month` | Integer (`int32`) | Bulan kalender observasi (`1` s.d. `12`) | `1`, `2`, `3` |
 | `day` | Integer (`int32`) | Tanggal dalam bulan (`1` s.d. `31`) | `1`, `2`, `3` |
 | `day_of_year` | Integer (`int32`) | Hari ke-*n* dalam tahun (`1` s.d. `366`) | `1`, `2`, `3` |
-| `Tn` | Float (`float64`) | Rata-rata suhu udara minimum harian antar stasiun BMKG (°C) | `26.0`, `25.5` |
-| `Tx` | Float (`float64`) | Rata-rata suhu udara maksimum harian antar stasiun BMKG (°C) | `32.3`, `33.4` |
-| `Tavg` | Float (`float64`) | Rata-rata suhu udara harian antar stasiun BMKG (°C) | `28.75`, `28.50`, `28.95` |
-| `RH_avg` | Float (`float64`) | Rata-rata kelembapan udara relatif harian antar stasiun (%) | `75.0`, `72.0`, `73.0` |
-| `RR` | Float (`float64`) | Rata-rata curah hujan harian antar stasiun BMKG (mm/hari) | `0.00`, `12.85`, `0.25` |
-| `ss` | Float (`float64`) | Rata-rata durasi penyinaran matahari harian (jam/hari) | `3.15`, `5.70`, `2.85` |
-| `ff_x` | Float (`float64`) | Rata-rata kecepatan angin maksimum harian antar stasiun (m/s) | `4.5`, `5.0`, `6.0` |
-| `ff_avg` | Float (`float64`) | Rata-rata kecepatan angin harian antar stasiun (m/s) | `4.0`, `2.5`, `3.5` |
+| `suhu_min` | Float (`float64`) | Rata-rata suhu udara minimum harian antar stasiun BMKG (°C) | `26.0`, `25.5` |
+| `suhu_max` | Float (`float64`) | Rata-rata suhu udara maksimum harian antar stasiun BMKG (°C) | `32.3`, `33.4` |
+| `suhu_rata2` | Float (`float64`) | Rata-rata suhu udara harian antar stasiun BMKG (°C) | `28.75`, `28.50`, `28.95` |
+| `kelembapan` | Float (`float64`) | Rata-rata kelembapan udara relatif harian antar stasiun (%) | `75.0`, `72.0`, `73.0` |
+| `curah_hujan` | Float (`float64`) | Rata-rata curah hujan harian antar stasiun BMKG (mm/hari) | `0.00`, `12.85`, `0.25` |
+| `lama_penyinaran` | Float (`float64`) | Rata-rata durasi penyinaran matahari harian (jam/hari) | `3.15`, `5.70`, `2.85` |
+| `angin_max` | Float (`float64`) | Rata-rata kecepatan angin maksimum harian antar stasiun (m/s) | `4.5`, `5.0`, `6.0` |
+| `angin_rata2` | Float (`float64`) | Rata-rata kecepatan angin harian antar stasiun (m/s) | `4.0`, `2.5`, `3.5` |
 | `dengue_current_month` | Float (`float64`) | Konteks EDA: total kasus DBD OpenDengue pada bulan `ym` (tidak dipakai sebagai input) | `1486.0` |
 | `dengue_prev_known` | Float (`float64`) | Khusus *Naive Baseline*: total kasus DBD bulan `ym-1` yang sudah terbit sebelum hari $t$ | `807.0` |
 | `target_ym` | String (`str`) | Periode bulan target 2 bulan ke depan (`ym + 2`, `2010-03` s.d. `2024-07`) | `2010-03` |
@@ -150,9 +150,9 @@ Semua model diuji menggunakan protokol eksperimen yang seragam pada partisi data
 
 ### 4.3 Kondisi Data
 
-- **Missing Values:** Pada level harian BMKG, curah hujan `RR` memiliki `264` baris kosong (`5,01%`), sedangkan 7 parameter cuaca lainnya hanya memiliki `13–22` baris kosong (`0,25%–0,42%`). Pada target `target_dengue_m2`, terdapat `90` baris kosong (`1,71%`) yang berasal dari **3 bulan terisolasi** OpenDengue (`2011-04`, `2016-02`, `2020-09`).
+- **Missing Values:** Pada level harian BMKG, curah hujan `curah_hujan` memiliki `264` baris kosong (`5,01%`), sedangkan 7 parameter cuaca lainnya hanya memiliki `13–22` baris kosong (`0,25%–0,42%`). Pada target `target_dengue_m2`, terdapat `90` baris kosong (`1,71%`) yang berasal dari **3 bulan terisolasi** OpenDengue (`2011-04`, `2016-02`, `2020-09`).
 - **Duplicate Data:** **0 baris duplikat** dan **0 duplikat tanggal**; seluruh `5.265` hari kalender hadir berurutan.
-- **Outliers:** Pemeriksaan metode IQR mendeteksi nilai ekstrem atas pada curah hujan harian `RR` (`734` hari / `14,68%`, hingga `262,25 mm`) dan target KLB `target_dengue_m2` (`241` baris / `4,66%`, puncak `3.781` kasus pada `2016-04` dan `3.164` kasus pada `2024-04`). Seluruh nilai ini valid secara meteorologis/epidemiologis sehingga **tidak dihapus**.
+- **Outliers:** Pemeriksaan metode IQR mendeteksi nilai ekstrem atas pada curah hujan harian `curah_hujan` (`734` hari / `14,68%`, hingga `262,25 mm`) dan target KLB `target_dengue_m2` (`241` baris / `4,66%`, puncak `3.781` kasus pada `2016-04` dan `3.164` kasus pada `2024-04`). Seluruh nilai ini valid secara meteorologis/epidemiologis sehingga **tidak dihapus**.
 - **Imbalanced Data:** Tugas penelitian berupa **regresi kontinu** (bukan klasifikasi), sehingga ketidakseimbangan kelas tidak berlaku. Distribusi target `target_dengue_m2` miring ke kanan (*right-skewed*, skewness = `2,022`, median = `482,0`, mean = `684,11`).
 - **Noise & Data Quality Issues:** Kode sensor error BMKG (`>= 8888`) serta nilai negatif telah dibersihkan sebelum integrasi (`0` nilai sentinel/negatif tersisa).
 - **Asumsi Data:** Karena seluruh hari dalam satu bulan `ym` berbagi nilai `target_dengue_m2` yang identik, pemisahan Train/Validation/Test **wajib dilakukan berdasarkan blok bulan kronologis** (tanpa *random split* per hari) untuk mencegah kebocoran target antarpartisi.
@@ -177,13 +177,13 @@ Detail kode dan output eksplorasi tersedia pada [`notebooks/01_learning_problem_
 
 ![Distribusi Fitur Utama](reports/figures/fig_03_distributions.png)
 
-**Insight:** Curah hujan harian (`RR`) berdistribusi sangat miring ke kanan (*zero-inflated* diselingi hujan ekstrem), begitu pula target `target_dengue_m2`. Sebaliknya, `Tavg` dan `RH_avg` lebih simetris. Perbedaan rentang skala antarfitur menegaskan perlunya standardisasi (`StandardScaler`).
+**Insight:** Curah hujan harian (`curah_hujan`) berdistribusi sangat miring ke kanan (*zero-inflated* diselingi hujan ekstrem), begitu pula target `target_dengue_m2`. Sebaliknya, `suhu_rata2` dan `kelembapan` lebih simetris. Perbedaan rentang skala antarfitur menegaskan perlunya standardisasi (`StandardScaler`).
 
 #### Visualisasi 4: Heatmap Korelasi Cuaca Harian & Rolling (30–60 Hari) terhadap Target (+0 s.d. +3 Bulan)
 
 ![Heatmap Korelasi Lag](reports/figures/fig_04_lag_correlation_heatmap.png)
 
-**Insight:** Cuaca 1 hari tunggal masih berisik (`RR` 1 hari hanya `0,177` pada `+2 bln`, `RH_avg` `0,362`), sedangkan ringkasan **rolling 30 hari** melonjak menjadi `RH_avg (Roll 30h) = 0,475`, `Hari Hujan (Roll 30h) = 0,458`, `RR_sum (Roll 30h) = 0,422`, dan `ss (Roll 30h) = -0,394`. Pada horizon **`+2 bulan`**, korelasi kasus DBD terakhir yang diketahui (`DBD Terakhir ym-1`) turun menjadi **`0,322`** — lebih lemah dibanding fitur cuaca!
+**Insight:** Cuaca 1 hari tunggal masih berisik (`curah_hujan` 1 hari hanya `0,177` pada `+2 bln`, `kelembapan` `0,362`), sedangkan ringkasan **rolling 30 hari** melonjak menjadi `kelembapan (Roll 30h) = 0,475`, `Hari Hujan (Roll 30h) = 0,458`, `RR_sum (Roll 30h) = 0,422`, dan `lama_penyinaran (Roll 30h) = -0,394`. Pada horizon **`+2 bulan`**, korelasi kasus DBD terakhir yang diketahui (`DBD Terakhir ym-1`) turun menjadi **`0,322`** — lebih lemah dibanding fitur cuaca!
 
 ---
 
@@ -202,19 +202,19 @@ Detail kode preprocessing dan verifikasi anti-leakage tersedia pada [`notebooks/
 ### 5.2 Feature Engineering
 
 Seluruh **38 fitur prediktor** dibentuk murni dari kondisi cuaca harian hingga hari $t$ dan kalender siklikal, **tanpa menyertakan histori kasus DBD (`dengue_lag`)**:
-1. **Cuaca Harian Hari-$t$ (`8` fitur):** `Tn`, `Tx`, `Tavg`, `RH_avg`, `RR`, `ss`, `ff_x`, `ff_avg`.
-2. **Jendela 7 Hari (`6` fitur):** `Tavg_roll7_mean`, `RH_avg_roll7_mean`, `RR_roll7_sum`, `rain_days_roll7`, `ss_roll7_mean`, `ff_avg_roll7_mean`.
-3. **Jendela 14 Hari (`6` fitur):** `Tavg_roll14_mean`, `RH_avg_roll14_mean`, `RR_roll14_sum`, `rain_days_roll14`, `ss_roll14_mean`, `ff_avg_roll14_mean`.
-4. **Jendela 30 Hari (`8` fitur):** `Tn_roll30_mean`, `Tx_roll30_mean`, `Tavg_roll30_mean`, `RH_avg_roll30_mean`, `RR_roll30_sum`, `rain_days_roll30`, `ss_roll30_mean`, `ff_avg_roll30_mean`.
-5. **Jendela 60 Hari (`8` fitur):** `Tn_roll60_mean`, `Tx_roll60_mean`, `Tavg_roll60_mean`, `RH_avg_roll60_mean`, `RR_roll60_sum`, `rain_days_roll60`, `ss_roll60_mean`, `ff_avg_roll60_mean`.
-6. **Siklikal Bulan (`2` fitur):** `month_sin` dan `month_cos`.
+1. **Cuaca Harian Hari-$t$ (`8` fitur):** `suhu_min`, `suhu_max`, `suhu_rata2`, `kelembapan`, `curah_hujan`, `lama_penyinaran`, `angin_max`, `angin_rata2`.
+2. **Jendela 7 Hari (`6` fitur):** `suhu_rata2_7hari`, `kelembapan_rata2_7hari`, `total_hujan_7hari`, `hari_hujan_7hari`, `penyinaran_rata2_7hari`, `angin_rata2_7hari`.
+3. **Jendela 14 Hari (`6` fitur):** `suhu_rata2_14hari`, `kelembapan_rata2_14hari`, `total_hujan_14hari`, `hari_hujan_14hari`, `penyinaran_rata2_14hari`, `angin_rata2_14hari`.
+4. **Jendela 30 Hari (`8` fitur):** `suhu_min_rata2_30hari`, `suhu_max_rata2_30hari`, `suhu_rata2_30hari`, `kelembapan_rata2_30hari`, `total_hujan_30hari`, `hari_hujan_30hari`, `penyinaran_rata2_30hari`, `angin_rata2_30hari`.
+5. **Jendela 60 Hari (`8` fitur):** `suhu_min_rata2_60hari`, `suhu_max_rata2_60hari`, `suhu_rata2_60hari`, `kelembapan_rata2_60hari`, `total_hujan_60hari`, `hari_hujan_60hari`, `penyinaran_rata2_60hari`, `angin_rata2_60hari`.
+6. **Siklikal Bulan (`2` fitur):** `bulan_sin` dan `bulan_cos`.
 
 Dua bulan pertama (`2010-01` s.d. `2010-02`) berperan sebagai *warm-up* jendela 60 hari sehingga menghasilkan **5.206 sampel harian efektif (`171` bulan lengkap: `2010-03-01` s.d. `2024-05-31`)** dengan `0` missing value. Kolom `dengue_prev_known` disimpan terpisah hanya untuk *Naive Baseline*.
 
 ### 5.3 Data Transformation
 
-- **Cyclical Encoding (`month_sin`, `month_cos`):** Menjaga kontinuitas jarak bulan Desember (`12`) dan Januari (`1`) pada lingkaran satuan `[-1, 1]`.
-- **Standardization (`StandardScaler`):** Menyetarakan skala seluruh 38 fitur numerik (`RR_roll60_sum` `0–1.898,95 mm` vs `ff_avg` `0–6,50 m/s` dan `month_sin` `[-1, 1]`). Proses `.fit()` dilakukan **eksklusif pada `X_train`** setelah proses *splitting*.
+- **Cyclical Encoding (`bulan_sin`, `bulan_cos`):** Menjaga kontinuitas jarak bulan Desember (`12`) dan Januari (`1`) pada lingkaran satuan `[-1, 1]`.
+- **Standardization (`StandardScaler`):** Menyetarakan skala seluruh 38 fitur numerik (`total_hujan_60hari` `0–1.898,95 mm` vs `angin_rata2` `0–6,50 m/s` dan `bulan_sin` `[-1, 1]`). Proses `.fit()` dilakukan **eksklusif pada `X_train`** setelah proses *splitting*.
 
 ### 5.4 Data Splitting
 
@@ -292,7 +292,7 @@ Detail kode dan kurva tuning baseline tersedia pada [`notebooks/04_tuning_baseli
 
 ![Perbandingan RMSE Baseline Sebelum vs Sesudah Tuning](reports/figures/fig_14_baseline_tuning_comparison.png)
 
-- **Temuan:** Tuning $\alpha = 0,70$ pada *Damped Persistence* memangkas `Val RMSE` sebesar **`8,5%`** (dari `357,55` menjadi `327,19`). Pada pembanding linear multivariat (`Ridge`), regularisasi L2 optimal `alpha = 50.000` mengatasi multikolinearitas fitur *rolling* dan menurunkan `Val RMSE` sebesar **`43,1%`** (dari `843,51` menjadi `479,61`), namun masih tertinggal dari **XGBoost `RandomizedSearchCV`** (`Val RMSE = 478,98`, `Val MAE = 408,96`).
+- **Temuan:** Tuning $\alpha = 0,70$ pada *Damped Persistence* memangkas `Val RMSE` sebesar **`8,5%`** (dari `357,55` menjadi `327,19`). Pada pembanding linear multivariat (`Ridge`), regularisasi L2 optimal `alpha = 50.000` mengatasi multikolinearitas fitur *rolling* dan menurunkan `Val RMSE` sebesar **`43,1%`** (dari `843,51` menjadi `479,61`), namun masih tertinggal dari **XGBoost `RandomizedSearchCV`** (`Val RMSE = 487,94`, `Val MAE = 412,22`).
 
 ### 6.2 Model 2 — ML / Advanced Model
 
@@ -322,7 +322,7 @@ Detail perancangan, implementasi, *hyperparameter tuning*, dan evaluasi model Ma
   2. Koreksi residual berurutan (*boosting*) dengan tingkat pembelajaran kecil (*shrinkage / learning rate*) menghasilkan generalisasi yang lebih baik daripada menumbuhkan satu pohon dalam.
   3. Struktur pohon yang lebih dangkal (*shallow trees*) dengan batas minimum sampel daun besar (`min_child_weight`) dan penalti L1/L2 lebih disukai (prinsip *Occam's Razor*).
 - **Perbandingan dengan Baseline:**
-  Baseline Naive Forecaster hanya menyalin angka kasus terakhir yang diketahui (`dengue_prev_known`) tanpa parameter bebas dan mengabaikan seluruh `38` variabel meteorologi. Sebaliknya, XGBoost secara aktif mengekstrak sinyal biologis murni dari `38` fitur cuaca harian dan jendela 7–60 hari (seperti akumulasi hari hujan 30 hari `rain_days_roll30` dan suhu/kelembapan 30–60 hari terakhir) guna mengestimasi risiko kasus DBD 2 bulan ke depan.
+  Baseline Naive Forecaster hanya menyalin angka kasus terakhir yang diketahui (`dengue_prev_known`) tanpa parameter bebas dan mengabaikan seluruh `38` variabel meteorologi. Sebaliknya, XGBoost secara aktif mengekstrak sinyal biologis murni dari `38` fitur cuaca harian dan jendela 7–60 hari (seperti akumulasi hari hujan 30 hari `hari_hujan_30hari` dan suhu/kelembapan 30–60 hari terakhir) guna mengestimasi risiko kasus DBD 2 bulan ke depan.
 
 #### 6.2.3 Implementasi Ringkas [M]
 Model diinisialisasi dan dilatih pada `38` fitur cuaca (`feature_metadata.json`, tanpa `dengue_prev_known`) menggunakan interface scikit-learn dari `xgboost`:
@@ -353,7 +353,7 @@ Detail eksperimen *hyperparameter tuning* dan analisis kontrol *overfitting* (Mi
 - **Metode Pengujian (Selaras dengan Baseline Non-Time Series):** Mengikuti pendekatan regresi kausal berbasis `38` parameter meteorologi dan protokol pengujian pada `03_model_design_baseline_ml.ipynb`, seluruh evaluasi dilakukan secara langsung pada **Hold-out Validation Set (`val.csv`, `791` baris / `26` bulan target)** melalui `PredefinedSplit` (tanpa `TimeSeriesSplit`). Data uji (`test.csv`, `762` baris) tetap dikunci rapat.
 - **Metode Tuning 1 — `GridSearchCV` (`432` kombinasi pada Hold-out Validation):**
   - *Search Space:* `n_estimators` `[30, 50, 100]`, `max_depth` `[2, 3, 4]`, `learning_rate` `[0.03, 0.05, 0.1]`, `min_child_weight` `[20, 30]`, `subsample` `[0.8]`, `colsample_bytree` `[0.8, 1.0]`, `reg_alpha` `[1.0, 5.0]`, `reg_lambda` `[10.0, 50.0]`.
-  - *Best Parameters:* `max_depth=4`, `n_estimators=30`, `learning_rate=0.03`, `min_child_weight=30`, `subsample=0.8`, `colsample_bytree=1.0`, `reg_alpha=5.0`, `reg_lambda=50.0`.
+  - *Best Parameters:* `max_depth=4`, `n_estimators=30`, `learning_rate=0.03`, `min_child_weight=20`, `subsample=0.8`, `colsample_bytree=1.0`, `reg_alpha=5.0`, `reg_lambda=50.0`.
 - **Metode Tuning 2 — `RandomizedSearchCV` (`60` iterasi kontinu/acak pada Hold-out Validation):**
   - *Search Space:* `n_estimators` `randint(20, 120)`, `max_depth` `[2, 3, 4, 5]`, `learning_rate` `uniform(0.01, 0.09)`, `min_child_weight` `randint(15, 65)`, `subsample` `uniform(0.65, 0.35)`, `colsample_bytree` `uniform(0.65, 0.35)`, `reg_alpha` `[0.5, 1.0, 5.0, 10.0]`, `reg_lambda` `[10.0, 25.0, 50.0, 100.0]`.
   - *Best Parameters:* `max_depth=5`, `n_estimators=23`, `learning_rate=0.0307`, `min_child_weight=33`, `subsample=0.8759`, `colsample_bytree=0.9525`, `reg_alpha=5.0`, `reg_lambda=100.0`.
@@ -361,9 +361,9 @@ Detail eksperimen *hyperparameter tuning* dan analisis kontrol *overfitting* (Mi
 
 | Tahap / Metode | Konfigurasi Utama | Train R² | Val MAE | Val RMSE | Val R² | Val MAPE (%) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Sebelum Tuning (Default)** | `depth=6, n=100, lr=0.1, mcw=1, reg_a=0, reg_l=1` | `0,9968` | `556,80` | `715,18` | `-4,6421` | `373,41%` |
-| **GridSearchCV (Hold-out Val)** | `depth=4, n=30, lr=0.03, mcw=30, reg_a=5, reg_l=50` | `0,4856` | `431,10` | `520,44` | `-1,9878` | `366,22%` |
-| **RandomizedSearchCV (Hold-out Val)** | `depth=5, n=23, lr=0.0307, mcw=33, reg_a=5, reg_l=100` | **`0,4096`** | **`408,96`** | **`478,98`** | **`-1,5307`** | **`358,58%`** |
+| **Sebelum Tuning (Default)** | `depth=6, n=100, lr=0.1, mcw=1, reg_a=0, reg_l=1` | `0,9969` | `584,02` | `755,13` | `-5,2900` | `390,31%` |
+| **GridSearchCV (Hold-out Val)** | `depth=4, n=30, lr=0.03, mcw=20, reg_a=5, reg_l=50` | `0,4829` | `429,19` | `515,64` | `-1,9329` | `363,75%` |
+| **RandomizedSearchCV (Hold-out Val)** | `depth=5, n=23, lr=0.0307, mcw=33, reg_a=5, reg_l=100` | **`0,4062`** | **`412,22`** | **`487,94`** | **`-1,6263`** | **`358,17%`** |
 
 ![Perbandingan Skor Validation Set XGBoost](reports/figures/fig_12_xgboost_tuning_comparison.png)
 
@@ -386,9 +386,9 @@ Evaluasi dilakukan secara eksklusif pada **Validation Set (`791` baris harian / 
 ![Analisis Residual Error XGBoost](reports/figures/fig_10_xgboost_residual_analysis.png)
 
 **Temuan Kunci Pemodelan Advanced:**
-1. **Keberhasilan Pengendalian Overfitting:** Penyetelan hyperparameter memangkas **Val RMSE sebesar `27,2%`** (dari `715,18` menjadi `520,44` kasus; atau `509,05` kasus pada rata-rata agregasi bulanan) dan **Val MAE sebesar `22,6%`** (dari `556,80` menjadi `431,10` kasus).
-2. **Validasi Siklus Biologis Cuaca (*Feature Importance*):** Fitur meteorologi paling dominan berdasarkan *Average Gain* adalah **`rain_days_roll30`** (jumlah hari hujan 30 hari terakhir), **`Tn_roll60_mean`** (rata-rata suhu minimum 60 hari), **`RH_avg_roll30_mean`**, **`RH_avg_roll14_mean`**, dan **`Tavg_roll60_mean`**. Ini membuktikan bahwa XGBoost murni memanfaatkan dinamika cuaca 14–60 hari sebagai sinyal prediktor 2 bulan ke depan.
-3. **Penjelasan Ilmiah Pergeseran Distribusi (*COVID-19 Regime Shift*):** Nilai $R^2$ validasi yang masih negatif (`-1,9878`) terjadi karena rata-rata kasus pada *Training Set* (2010–2020) adalah **`718,62` kasus/bulan**, sedangkan *Validation Set* (Mei 2020 – Juni 2022) jatuh tepat di masa pandemi COVID-19 (PSBB/PPKM) ketika kasus turun separuhnya menjadi **`362,84` kasus/bulan** (bahkan 36–77 kasus pada akhir 2020). Karena XGBoost memprediksi murni dari `38` fitur cuaca tanpa mengetahui `dengue_prev_known`, model tetap memproyeksikan risiko musim hujan normal Jakarta (korelasi arah musiman bulanan positif: `Pearson r = 0,2346`), yang berpotensi sangat berguna saat menghadapi rezim pasca-pandemi/KLB pada *Test Set* (`2022-07` s.d. `2024-07`).
+1. **Keberhasilan Pengendalian Overfitting:** Penyetelan hyperparameter memangkas **Val RMSE sebesar `31,7%`** (dari `755,13` menjadi `515,64` kasus via `GridSearchCV`, atau `487,94` via `RandomizedSearchCV`; dan `505,38` kasus pada rata-rata agregasi bulanan `GridSearchCV`) dan **Val MAE sebesar `26,5%`** (dari `584,02` menjadi `429,19` / `412,22` kasus).
+2. **Validasi Siklus Biologis Cuaca (*Feature Importance*):** Fitur meteorologi paling dominan berdasarkan *Average Gain* adalah **`hari_hujan_30hari`**, **`suhu_min_rata2_60hari`**, **`kelembapan_rata2_14hari`**, **`suhu_rata2_60hari`**, dan **`kelembapan_rata2_7hari`**. Ini membuktikan bahwa XGBoost murni memanfaatkan dinamika cuaca 7–60 hari sebagai sinyal prediktor 2 bulan ke depan.
+3. **Penjelasan Ilmiah Pergeseran Distribusi (*COVID-19 Regime Shift*):** Nilai $R^2$ validasi yang masih negatif (`-1,9329`) terjadi karena rata-rata kasus pada *Training Set* (2010–2020) adalah **`718,62` kasus/bulan**, sedangkan *Validation Set* (Mei 2020 – Juni 2022) jatuh tepat di masa pandemi COVID-19 (PSBB/PPKM) ketika kasus turun separuhnya menjadi **`362,84` kasus/bulan** (bahkan 36–77 kasus pada akhir 2020). Karena XGBoost memprediksi murni dari `38` fitur cuaca tanpa mengetahui `dengue_prev_known`, model tetap memproyeksikan risiko musim hujan normal Jakarta (korelasi arah musiman bulanan positif: `Pearson r = 0,2692`), yang berpotensi sangat berguna saat menghadapi rezim pasca-pandemi/KLB pada *Test Set* (`2022-07` s.d. `2024-07`).
 
 ### 6.3 Model 3 - Deep Learning: Tabular Residual Network (Tabular ResNet) `[M + O]`
 
@@ -496,10 +496,10 @@ Empat konfigurasi dijalankan pada validation set yang sama. Pemilihan model mema
 
 | Eksperimen | LR | Dropout | d_model | Batch | Parameter | Epoch | Best epoch | Train MAE | Val MAE | Val RMSE | Val R2 | Waktu (detik) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| E1 | `5e-5` | 0.3 | 16 | 64 | 1.249 | 18 | 6 | 392,86 | **371,30** | **434,26** | **-1,0802** | 2,34 |
-| E2 | `1e-4` | 0.3 | 16 | 64 | 1.249 | 15 | 3 | 392,27 | 372,37 | 435,99 | -1,0968 | 2,00 |
-| E3 | `5e-5` | 0.5 | 16 | 64 | 1.249 | 18 | 6 | 397,07 | 375,99 | 439,10 | -1,1268 | 2,34 |
-| E4 | `5e-5` | 0.3 | 32 | 32 | 3.521 | 14 | 2 | 380,36 | 469,66 | 562,77 | -2,4936 | 3,26 |
+| E1 | `5e-5` | 0.3 | 16 | 64 | 1.249 | 18 | 6 | 392,86 | **371,30** | **434,26** | **-1,0802** | 5,50 |
+| E2 | `1e-4` | 0.3 | 16 | 64 | 1.249 | 15 | 3 | 392,27 | 372,37 | 435,99 | -1,0968 | 4,60 |
+| E3 | `5e-5` | 0.5 | 16 | 64 | 1.249 | 18 | 6 | 397,07 | 375,99 | 439,10 | -1,1268 | 5,37 |
+| E4 | `5e-5` | 0.3 | 32 | 32 | 3.521 | 14 | 2 | 380,36 | 469,66 | 562,77 | -2,4936 | 7,35 |
 
 ![Loss dan MAE per Epoch Model Terbaik](reports/figures/fig_16_resnet_optimization_loss.png)
 
@@ -587,16 +587,16 @@ Model 1c — Ridge Cuaca Tuned (alpha=50.000, 38 fitur cuaca):
 
 ```text
 Model 2 — XGBoost Tuned (RandomizedSearchCV, 38 fitur cuaca):
-- Test MAE  : 483,00 kasus (bulanan: 476,32 kasus)
-- Test RMSE : 729,33 kasus (bulanan: 724,49 kasus)
-- Test R²   : +0,1828 (bulanan: +0,2012)
-- Test MAPE : 99,38%
-- Pearson r : 0,4838 (harian) | 0,5674 (bulanan)
+- Test MAE  : 480,51 kasus (bulanan: 474,67 kasus)
+- Test RMSE : 724,64 kasus (bulanan: 720,13 kasus)
+- Test R²   : +0,1932 (bulanan: +0,2108)
+- Test MAPE : 99,71%
+- Pearson r : 0,5026 (harian) | 0,5834 (bulanan)
 ```
 
 ![Feature Importance Model 2 dan Model 3](reports/figures/fig_19_test_xgb_feature_importance.png)
 
-*Feature Importance (`Gain`)* pada model final mengonfirmasi dominasi fitur cuaca akumulatif: **`rain_days_roll30` (`49,77%`)**, **`RH_avg_roll14_mean` (`6,69%`)**, **`RR_roll30_sum` (`6,32%`)**, **`Tn_roll60_mean` (`5,60%`)**, dan **`RH_avg_roll30_mean` (`4,31%`)**.
+*Feature Importance (`Gain`)* pada model final mengonfirmasi dominasi fitur cuaca akumulatif: **`hari_hujan_30hari` (`57,31%`)**, **`kelembapan_rata2_14hari` (`6,40%`)**, **`suhu_min_rata2_60hari` (`6,33%`)**, **`kelembapan_rata2_30hari` (`5,13%`)**, dan **`suhu_max_rata2_60hari` (`2,90%`)**.
 
 #### 7.2.3 Model 3 (Deep Learning — Tabular ResNet E1)
 
@@ -615,26 +615,26 @@ Model 3 — DengueTabularResNet E1 (1.249 parameter, 38 fitur cuaca):
 
 | Kategori | `target_ym` | Aktual | Prediksi ResNet | Error (`Aktual - Pred`) | Prediksi XGBoost | Prediksi Naive |
 |---|---|---:|---:|---:|---:|---:|
-| Akurat #1 | `2024-02` | `767,0` | `729,13` | `+37,87` | `886,52` | `118,0` |
-| Akurat #2 | `2024-07` | `712,0` | `560,21` | `+151,79` | `677,47` | `3.164,0` |
-| Akurat #3 | `2022-08` | `640,0` | `803,04` | `-163,04` | `946,92` | `1.055,0` |
-| Akurat #4 | `2022-11` | `428,0` | `599,06` | `-171,06` | `495,37` | `640,0` |
-| Akurat #5 | `2022-10` | `358,0` | `551,08` | `-193,08` | `479,24` | `964,0` |
-| Meleset #1 (KLB) | `2024-04` | `3.164,0` | `839,62` | `+2.324,38` | `1.003,17` | `310,0` |
-| Meleset #2 (KLB) | `2024-05` | `3.019,0` | `847,22` | `+2.171,78` | `944,52` | `767,0` |
-| Meleset #3 (KLB) | `2024-03` | `2.204,0` | `802,84` | `+1.401,16` | `851,56` | `117,0` |
-| Meleset #4 | `2023-02` | `434,0` | `905,51` | `-471,51` | `838,34` | `428,0` |
-| Meleset #5 | `2023-04` | `499,0` | `954,89` | `-455,89` | `764,82` | `525,0` |
+| Akurat #1 | `2024-02` | `767,0` | `729,13` | `+37,87` | `866,54` | `118,0` |
+| Akurat #2 | `2024-07` | `712,0` | `560,21` | `+151,79` | `692,66` | `3.164,0` |
+| Akurat #3 | `2022-08` | `640,0` | `803,04` | `-163,04` | `938,90` | `1.055,0` |
+| Akurat #4 | `2022-11` | `428,0` | `599,06` | `-171,06` | `481,19` | `640,0` |
+| Akurat #5 | `2022-10` | `358,0` | `551,08` | `-193,08` | `469,23` | `964,0` |
+| Meleset #1 (KLB) | `2024-04` | `3.164,0` | `839,62` | `+2.324,38` | `1.011,69` | `310,0` |
+| Meleset #2 (KLB) | `2024-05` | `3.019,0` | `847,22` | `+2.171,78` | `987,94` | `767,0` |
+| Meleset #3 (KLB) | `2024-03` | `2.204,0` | `802,84` | `+1.401,16` | `850,26` | `117,0` |
+| Meleset #4 | `2023-02` | `434,0` | `905,51` | `-471,51` | `814,56` | `428,0` |
+| Meleset #5 | `2023-04` | `499,0` | `954,89` | `-455,89` | `787,53` | `525,0` |
 
 ### 7.3 Perbandingan Ketiga Model
 
 | Model | Test MAE | Test RMSE | Test $R^2$ | Test MAPE (%) | Pearson $r$ (Bulanan) | Training Time (detik) | Inference Time (detik) |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| **Baseline (Model 1a — Naive `α=1.0`)** | `578,99` | `1.017,11` | `-0,5894` | **`71,49%`** | `0,0602` | `0,0005s` | `0,000094s` |
-| **Baseline (Model 1b — Damped `α=0.7`)** | `535,56` | `908,64` | `-0,2685` | `80,87%` | `0,0602` | `0,0001s` | **`0,000042s`** |
-| **Baseline (Model 1c — Ridge `α=50.000`)** | `511,03` | `746,37` | `+0,1441` | `103,79%` | `0,5463` | `0,0059s` | `0,002502s` |
-| **Advanced (Model 2 — XGBoost Tuned)** | **`483,00`** | **`729,33`** | **`+0,1828`** | `99,38%` | **`0,5674`** | `0,1599s` | `0,007334s` |
-| **Deep Learning (Model 3 — Tabular ResNet E1)** | `500,91` | `758,86` | `+0,1153` | `94,22%` | `0,4292` | `3,7182s` | `0,000666s` |
+| **Baseline (Model 1a — Naive `α=1.0`)** | `578,99` | `1.017,11` | `-0,5894` | **`71,49%`** | `0,0602` | `0,0001s` | `0,000183s` |
+| **Baseline (Model 1b — Damped `α=0.7`)** | `535,56` | `908,64` | `-0,2685` | `80,87%` | `0,0602` | `0,0001s` | **`0,000056s`** |
+| **Baseline (Model 1c — Ridge `α=50.000`)** | `511,03` | `746,37` | `+0,1441` | `103,79%` | `0,5463` | `0,0307s` | `0,004202s` |
+| **Advanced (Model 2 — XGBoost Tuned)** | **`480,51`** | **`724,64`** | **`+0,1932`** | `99,71%` | **`0,5834`** | `0,2115s` | `0,012370s` |
+| **Deep Learning (Model 3 — Tabular ResNet E1)** | `500,91` | `758,86` | `+0,1153` | `94,22%` | `0,4292` | `4,9053s` | `0,000977s` |
 
 *(Catatan waktu eksekusi: seluruh waktu diukur memakai `time.perf_counter()` pada CPU yang sama untuk 1× pelatihan pada `Train` `3.653` baris dan 1× inferensi batch pada `Test` `762` baris.)*
 
@@ -642,10 +642,10 @@ Model 3 — DengueTabularResNet E1 (1.249 parameter, 38 fitur cuaca):
 
 ### 7.4 Analisis Hasil
 
-1. **Model Terbaik (Pra-Iterasi):** **XGBoost Tuned (Model 2)** merupakan model terbaik pada *Test Set* dengan **Test MAE `483,00`**, **Test RMSE `729,33`**, **Test $R^2 = +0,1828$** (`+0,2012` bulanan), dan korelasi musiman tertinggi (**Pearson $r = 0,5674$** bulanan). Seluruh tiga model berbasis cuaca (`XGBoost`, `Ridge`, `Tabular ResNet`) berhasil mencatat $R^2$ positif pada *Test Set* pasca-pandemi.
-2. **Perbandingan dengan Baseline:** Dibandingkan **Naive Persistence** (`RMSE 1.017,11`, `MAE 578,99`, $R^2 -0,5894$), **XGBoost Tuned** memangkas **Test RMSE sebesar `28,3%`** dan **Test MAE sebesar `16,6%`**, sedangkan **Tabular ResNet E1** memangkas **Test RMSE sebesar `25,4%`** dan **Test MAE sebesar `13,5%`**. Bahkan dibanding **Damped Persistence Tuned** (`RMSE 908,64`), XGBoost unggul **`19,7%`** pada RMSE.
-3. **Trade-off:** Model baseline *persistence* hampir instan (`< 0,001s`) namun lumpuh ketika terjadi lonjakan KLB; **XGBoost Tuned** memberikan kompromi terbaik antara akurasi tertinggi, pelatihan sangat cepat (`0,16s`), dan transparansi fitur; sementara **Tabular ResNet E1** memerlukan pelatihan terlama (`3,72s` untuk 18 epoch) namun menghasilkan **inferensi batch paling cepat (`0,00067s`, ~11× lebih cepat dari XGBoost)** di antara model berbasis cuaca serta lebih stabil saat rezim turun di *Validation Set* (`Val MAE 371,30`).
-4. **Error Analysis:** Sumber error terbesar berada pada gelombang **KLB Maret–Mei 2024** (`2.204`, `3.164`, dan `3.019` kasus). Model berbasis cuaca mendeteksi tren kenaikan tepat waktu sejak `2024-02` (`ResNet 729,13` vs `Aktual 767,00`), tetapi prediksinya mentok di rentang `800–1.091` kasus karena tidak memiliki konteks besaran kasus yang sedang meledak. Sebaliknya, **Naive Persistence** mengalami *phase lag* 3 bulan paling parah: memprediksi `117` saat aktual `2.204` (`2024-03`) dan memprediksi `3.164` saat kasus sudah turun ke `712` (`2024-07`). Selain itu, pada transisi tahun `2023` (`189–499` kasus), model murni cuaca sedikit *overestimate* (`~700–950`) karena hanya membaca pola hujan normal.
+1. **Model Terbaik (Pra-Iterasi):** **XGBoost Tuned (Model 2)** merupakan model terbaik pada *Test Set* dengan **Test MAE `480,51`**, **Test RMSE `724,64`**, **Test $R^2 = +0,1932$** (`+0,2108` bulanan), dan korelasi musiman tertinggi (**Pearson $r = 0,5834$** bulanan). Seluruh tiga model berbasis cuaca (`XGBoost`, `Ridge`, `Tabular ResNet`) berhasil mencatat $R^2$ positif pada *Test Set* pasca-pandemi.
+2. **Perbandingan dengan Baseline:** Dibandingkan **Naive Persistence** (`RMSE 1.017,11`, `MAE 578,99`, $R^2 -0,5894$), **XGBoost Tuned** memangkas **Test RMSE sebesar `28,8%`** dan **Test MAE sebesar `17,0%`**, sedangkan **Tabular ResNet E1** memangkas **Test RMSE sebesar `25,4%`** dan **Test MAE sebesar `13,5%`**. Bahkan dibanding **Damped Persistence Tuned** (`RMSE 908,64`), XGBoost unggul **`20,3%`** pada RMSE.
+3. **Trade-off:** Model baseline *persistence* hampir instan (`< 0,001s`) namun lumpuh ketika terjadi lonjakan KLB; **XGBoost Tuned** memberikan kompromi terbaik antara akurasi tertinggi, pelatihan cepat (`0,21s`), dan transparansi fitur; sementara **Tabular ResNet E1** memerlukan pelatihan terlama (`4,91s` untuk 18 epoch) namun menghasilkan **inferensi batch paling cepat (`0,00098s`, ~12× lebih cepat dari XGBoost)** di antara model berbasis cuaca serta lebih stabil saat rezim turun di *Validation Set* (`Val MAE 371,30`).
+4. **Error Analysis:** Sumber error terbesar berada pada gelombang **KLB Maret–Mei 2024** (`2.204`, `3.164`, dan `3.019` kasus). Model berbasis cuaca mendeteksi tren kenaikan tepat waktu sejak `2024-02` (`ResNet 729,13` vs `Aktual 767,00`), tetapi prediksinya mentok di rentang `800–1.012` kasus karena tidak memiliki konteks besaran kasus yang sedang meledak. Sebaliknya, **Naive Persistence** mengalami *phase lag* 3 bulan paling parah: memprediksi `117` saat aktual `2.204` (`2024-03`) dan memprediksi `3.164` saat kasus sudah turun ke `712` (`2024-07`). Selain itu, pada transisi tahun `2023` (`189–499` kasus), model murni cuaca sedikit *overestimate* (`~700–950`) karena hanya membaca pola hujan normal.
 5. **Overfitting/Underfitting & Generalization Gap:**
 
 | Model | Train RMSE | Val RMSE (COVID) | Test RMSE (Post-COVID+KLB) | Train $R^2$ | Val $R^2$ | Test $R^2$ |
@@ -653,11 +653,11 @@ Model 3 — DengueTabularResNet E1 (1.249 parameter, 38 fitur cuaca):
 | **Naive Persistence (`α=1.0`)** | `711,39` | `357,55` | `1.017,11` | `-0,3911` | `-0,4102` | `-0,5894` |
 | **Damped Persistence (`α=0.7`)** | `611,44` | `327,19` | `908,64` | `-0,0277` | `-0,1809` | `-0,2685` |
 | **Ridge Cuaca (`α=50.000`)** | `532,87` | `479,61` | `746,37` | `0,2195` | `-1,5374` | `+0,1441` |
-| **XGBoost Tuned** | `463,45` | `478,98` | **`729,33`** | `0,4096` | `-1,5307` | **`+0,1828`** |
+| **XGBoost Tuned** | `464,79` | `487,94` | **`724,64`** | `0,4062` | `-1,6263` | **`+0,1932`** |
 | **Tabular ResNet E1** | `544,09` | `434,26` | `758,86` | `0,1863` | `-1,0802` | `+0,1153` |
 
-   Terlihat jelas bahwa `Val R²` negatif pada semua model cuaca bukan akibat *overfitting*, melainkan **pergeseran distribusi era PSBB COVID-19** (`Val mean = 362,84` vs `Train mean = 718,62`); ketika memasuki `Test Set` pasca-pandemi (`mean = 739,38`), seluruh model cuaca kembali menggeneralisasi secara positif ($R^2 = +0,1153$ s.d. $+0,1828$). Sebaliknya, **Tabular ResNet E1** cenderung *mild underfitting* pada puncak tinggi (`Train R² = 0,1863`) karena regularisasi berat dan *early stopping* pada epoch 6 saat validasi era COVID.
-6. **Kesesuaian Inductive Bias:** Asumsi *persistence statis* (Bab 6.1.2) terbukti gagal total pada transisi KLB (`r = 0,06`). Asumsi *threshold splits* ortogonal pada **XGBoost** (Bab 6.2.2) terbukti paling sesuai karena curah hujan dan hari hujan memiliki ambang batas biologis nyamuk (`rain_days_roll30 = 49,77% gain`). *Residual identity prior* **Tabular ResNet** (Bab 6.3.2) efektif menahan *overfitting* pada ~120 bulan latih, namun proyeksi halusnya meratakan lonjakan ekstrem.
+   Terlihat jelas bahwa `Val R²` negatif pada semua model cuaca bukan akibat *overfitting*, melainkan **pergeseran distribusi era PSBB COVID-19** (`Val mean = 362,84` vs `Train mean = 718,62`); ketika memasuki `Test Set` pasca-pandemi (`mean = 739,38`), seluruh model cuaca kembali menggeneralisasi secara positif ($R^2 = +0,1153$ s.d. $+0,1932$). Sebaliknya, **Tabular ResNet E1** cenderung *mild underfitting* pada puncak tinggi (`Train R² = 0,1863`) karena regularisasi berat dan *early stopping* pada epoch 6 saat validasi era COVID.
+6. **Kesesuaian Inductive Bias:** Asumsi *persistence statis* (Bab 6.1.2) terbukti gagal total pada transisi KLB (`r = 0,06`). Asumsi *threshold splits* ortogonal pada **XGBoost** (Bab 6.2.2) terbukti paling sesuai karena curah hujan dan hari hujan memiliki ambang batas biologis nyamuk (`hari_hujan_30hari = 57,31% gain`). *Residual identity prior* **Tabular ResNet** (Bab 6.3.2) efektif menahan *overfitting* pada ~120 bulan latih, namun proyeksi halusnya meratakan lonjakan ekstrem.
 
 ### 7.5 Umpan Balik Lifecycle (Iterasi `L -> M -> O`)
 
@@ -665,8 +665,8 @@ Berdasarkan temuan evaluasi `[P]`, dijalankan dua eksperimen umpan balik (`[L]` 
 
 | Temuan dari Evaluasi `[P]` | Tahap yang Diperbaiki | Tindakan | Dampak pada Metrik (Sebelum → Sesudah) |
 |---|---|---|---|
-| Distribusi target miring tajam (`skewness = 2,022`) membuat prediksi `MSE` tertarik ke rata-rata latih (`718,62`) dan ber-error tinggi di tahun `2020–2023` | `[L]` Transformasi Target (`data`) | Melatih ulang **Tabular ResNet E1** & **XGBoost Tuned** menggunakan target `log1p(target_dengue_m2)` lalu membalikkan lewat `expm1(...)` | **ResNet `log1p`:** `Val MAE` **`371,30 → 272,03`** (`-26,7%`), `Val RMSE` **`434,26 → 318,72`** (mengalahkan Damped `327,19`!), `Test MAE` **`500,91 → 428,90`** (`-14,4%`), `Test MAPE` **`94,22% → 51,76%`** *(trade-off `Test RMSE 758,86 → 795,40` karena konservatif di puncak KLB)*.<br>**XGBoost `log1p`:** `Test MAE` **`483,00 → 410,33`** (`-15,0%`), `Test MAPE` **`99,38% → 55,59%`** *(trade-off `Test RMSE 729,33 → 764,70`)*. |
-| Model murni cuaca (`38` fitur) memiliki korelasi musiman baik (`r = 0,57`) namun tidak mengetahui level kasus aktual terkini saat transisi `2023` & awal KLB `2024` | `[L + M]` Fitur Kausal Hibrida (`data + model`) | Menambahkan `1` fitur kasus terakhir terbit (`dengue_prev_known`) menjadi **`39` fitur kausal** pada **XGBoost Tuned** (`raw y` dan `log1p(y)`) | **XGBoost Hybrid 39 (`raw y`):** memperbaiki **semua metrik serempak** — `Val RMSE 478,98 → 463,09`, **`Test MAE 483,00 → 464,76`**, **`Test RMSE 729,33 → 719,86`**, **`Test R² +0,1828 → +0,2039`**, **`Pearson r bulanan 0,5674 → 0,6172`**.<br>**XGBoost Hybrid 39 + `log1p(y)`:** mencetak **`Val MAE 270,08`**, **`Val RMSE 307,18`**, dan **`Test MAE terbaik mutlak 399,48` (`MAPE 47,91%`)** *(trade-off `Test RMSE 785,89`)*. |
+| Distribusi target miring tajam (`skewness = 2,022`) membuat prediksi `MSE` tertarik ke rata-rata latih (`718,62`) dan ber-error tinggi di tahun `2020–2023` | `[L]` Transformasi Target (`data`) | Melatih ulang **Tabular ResNet E1** & **XGBoost Tuned** menggunakan target `log1p(target_dengue_m2)` lalu membalikkan lewat `expm1(...)` | **ResNet `log1p`:** `Val MAE` **`371,30 → 272,03`** (`-26,7%`), `Val RMSE` **`434,26 → 318,72`** (mengalahkan Damped `327,19`!), `Test MAE` **`500,91 → 428,90`** (`-14,4%`), `Test MAPE` **`94,22% → 51,76%`** *(trade-off `Test RMSE 758,86 → 795,40` karena konservatif di puncak KLB)*.<br>**XGBoost `log1p`:** `Test MAE` **`480,51 → 410,33`** (`-14,6%`), `Test MAPE` **`99,71% → 55,59%`** *(trade-off `Test RMSE 724,64 → 764,70`)*. |
+| Model murni cuaca (`38` fitur) memiliki korelasi musiman baik (`r = 0,58`) namun tidak mengetahui level kasus aktual terkini saat transisi `2023` & awal KLB `2024` | `[L + M]` Fitur Kausal Hibrida (`data + model`) | Menambahkan `1` fitur kasus terakhir terbit (`dengue_prev_known`) menjadi **`39` fitur kausal** pada **XGBoost Tuned** (`raw y` dan `log1p(y)`) | **XGBoost Hybrid 39 (`raw y`):** memperbaiki **semua metrik serempak** — `Val RMSE 487,94 → 463,09`, **`Test MAE 480,51 → 464,76`**, **`Test RMSE 724,64 → 719,86`**, **`Test R² +0,1932 → +0,2039`**, **`Pearson r bulanan 0,5834 → 0,6172`**.<br>**XGBoost Hybrid 39 + `log1p(y)`:** mencetak **`Val MAE 270,08`**, **`Val RMSE 307,18`**, dan **`Test MAE terbaik mutlak 399,48` (`MAPE 47,91%`)** *(trade-off `Test RMSE 785,89`)*. |
 
 ![Dampak Iterasi Umpan Balik Lifecycle pada Test Set](reports/figures/fig_21_lifecycle_feedback_iteration.png)
 
@@ -676,12 +676,12 @@ Berdasarkan temuan evaluasi `[P]`, dijalankan dua eksperimen umpan balik (`[L]` 
 
 ### 8.1 Kesimpulan Utama
 
-- **Model Terbaik:** Pada skema prediktor cuaca kausal (`38` fitur), **XGBoost Tuned (Model 2)** merupakan model terbaik di *Test Set* (`Test MAE = 483,00`, `Test RMSE = 729,33`, `Test R² = +0,1828`, `Pearson r bulanan = 0,5674`), mengungguli **Tabular ResNet E1** (`Test MAE = 500,91`, `Test RMSE = 758,86`, `Test R² = +0,1153`), **Ridge Cuaca Tuned** (`Test RMSE = 746,37`, `Test R² = +0,1441`), **Damped Persistence** (`Test RMSE = 908,64`, `Test R² = -0,2685`), dan **Naive Persistence** (`Test RMSE = 1.017,11`, `Test R² = -0,5894`). Setelah iterasi Umpan Balik Lifecycle (`Bab 7.5`), varian **XGBoost Hybrid `39` fitur (`raw y`)** meningkatkan kinerja lebih lanjut ke **`Test MAE = 464,76`**, **`Test RMSE = 719,86`**, **`Test R² = +0,2039`**, dan **`Pearson r = 0,6172`**.
-- **Alasan Keunggulan:** Pemisahan berbasis ambang batas ortogonal pada *tree ensemble* XGBoost mampu menangkap sifat *non-linear* dan ambang biologis perkembangbiakan *Aedes aegypti* (seperti jumlah hari hujan 30 hari `rain_days_roll30` yang menyumbang `49,77%` *gain*), sekaligus memprediksi kenaikan risiko tanpa *phase lag* 3 bulan seperti model *persistence*. Sementara itu, **Tabular ResNet E1** menunjukkan ketahanan stabil saat penurunan kasus (`Val MAE = 371,30`) dan waktu inferensi batch tercepat di antara model cuaca (`0,000666s`).
+- **Model Terbaik:** Pada skema prediktor cuaca kausal (`38` fitur), **XGBoost Tuned (Model 2)** merupakan model terbaik di *Test Set* (`Test MAE = 480,51`, `Test RMSE = 724,64`, `Test R² = +0,1932`, `Pearson r bulanan = 0,5834`), mengungguli **Tabular ResNet E1** (`Test MAE = 500,91`, `Test RMSE = 758,86`, `Test R² = +0,1153`), **Ridge Cuaca Tuned** (`Test RMSE = 746,37`, `Test R² = +0,1441`), **Damped Persistence** (`Test RMSE = 908,64`, `Test R² = -0,2685`), dan **Naive Persistence** (`Test RMSE = 1.017,11`, `Test R² = -0,5894`). Setelah iterasi Umpan Balik Lifecycle (`Bab 7.5`), varian **XGBoost Hybrid `39` fitur (`raw y`)** meningkatkan kinerja lebih lanjut ke **`Test MAE = 464,76`**, **`Test RMSE = 719,86`**, **`Test R² = +0,2039`**, dan **`Pearson r = 0,6172`**.
+- **Alasan Keunggulan:** Pemisahan berbasis ambang batas ortogonal pada *tree ensemble* XGBoost mampu menangkap sifat *non-linear* dan ambang biologis perkembangbiakan *Aedes aegypti* (seperti jumlah hari hujan 30 hari `hari_hujan_30hari` yang menyumbang `57,31%` *gain*), sekaligus memprediksi kenaikan risiko tanpa *phase lag* 3 bulan seperti model *persistence*. Sementara itu, **Tabular ResNet E1** menunjukkan ketahanan stabil saat penurunan kasus (`Val MAE = 371,30`) dan waktu inferensi batch tercepat di antara model cuaca (`0,000977s`).
 - **Pencapaian Goals (Bab 1.3):**
   1. *Integrasi & fitur lag (`1.3.1`):* **Tercapai** — `5.265` baris harian BMKG + OpenDengue (`5.206` efektif) terolah bersih ke dalam `38` fitur cuaca kausal harian & *rolling* 7–60 hari tanpa kebocoran data.
   2. *Desain & partisi kronologis (`1.3.2`):* **Tercapai** — ketiga paradigma (**Naive/Damped Baseline**, **XGBoost**, dan **Tabular ResNet**) dievaluasi pada partisi blok bulan konsisten (`70,2% / 15,2% / 14,6%`).
-  3. *Analisis pengaruh fitur jeda waktu (`1.3.3`):* **Tercapai** — terbukti fitur *rolling* 14–60 hari (`rain_days_roll30`, `RH_avg_roll14_mean`, `RR_roll30_sum`, `Tn_roll60_mean`) mendominasi keputusan model jauh melebihi cuaca 1 hari mentah.
+  3. *Analisis pengaruh fitur jeda waktu (`1.3.3`):* **Tercapai** — terbukti fitur *rolling* 14–60 hari (`hari_hujan_30hari`, `kelembapan_rata2_14hari`, `suhu_min_rata2_60hari`, `kelembapan_rata2_30hari`) mendominasi keputusan model jauh melebihi cuaca 1 hari mentah.
   4. *Perbandingan metrik objektif (`1.3.4`):* **Tercapai** — seluruh model dibandingkan lengkap memakai MAE, RMSE, $R^2$, MAPE, Pearson $r$, serta waktu *training* dan *inference*.
   5. *Dukungan kewaspadaan dini SDG 3.3 (`1.3.5`):* **Tercapai sebagai alat bantu peringatan arah tren `+2 bulan`**, dengan catatan perlunya kalibrasi level pada kejadian KLB ekstrem.
 
@@ -689,7 +689,7 @@ Berdasarkan temuan evaluasi `[P]`, dijalankan dua eksperimen umpan balik (`[L]` 
 
 - **Insight dari Data:**
   1. **Validasi biologis `+2 bulan`:** Puncak curah hujan historis DKI Jakarta terjadi pada **Februari (`522,10 mm`)** dan puncak rata-rata kasus DBD muncul tepat **2 bulan setelahnya pada April (`1.330,43` kasus)** (`fig_02`).
-  2. **Akumulasi lebih bermakna dari cuaca sesaat:** Korelasi cuaca 1 hari terhadap target `+2 bulan` lemah (`RR = 0,177`), tetapi fitur *rolling* 30 hari melonjak (`RH_avg_roll30_mean = 0,475`; `rain_days_roll30 = 0,458`) karena nyamuk membutuhkan waktu kumulatif untuk berkembang biak (`fig_04`).
+  2. **Akumulasi lebih bermakna dari cuaca sesaat:** Korelasi cuaca 1 hari terhadap target `+2 bulan` lemah (`curah_hujan = 0,177`), tetapi fitur *rolling* 30 hari melonjak (`kelembapan_rata2_30hari = 0,475`; `hari_hujan_30hari = 0,458`) karena nyamuk membutuhkan waktu kumulatif untuk berkembang biak (`fig_04`).
   3. **Pergeseran rezim (*Regime Shift*) pandemi & KLB:** *Validation Set* (`2020–2022`) jatuh saat PSBB/PPKM COVID-19 (`mean = 362,84` kasus/bulan), separuh dari *Train* (`718,62`) dan *Test* (`739,38`), sementara KLB April 2024 melonjak ke `3.164` kasus. Faktor non-cuaca inilah yang membatasi prediksi murni meteorologis.
 - **Insight dari Modeling:**
   1. **Pengendalian kapasitas wajib saat target bulanan berulang:** Meskipun input harian berjumlah `3.653` baris, label target unik pada *Train* tetap `120` bulan; tanpa regularisasi ketat (`n_estimators=23, reg_lambda=100` pada XGBoost dan `1.249` parameter + *early stopping* pada Tabular ResNet), model langsung menghafal hari-hari latih (*overfitting*).

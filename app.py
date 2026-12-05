@@ -94,9 +94,9 @@ with st.sidebar:
     st.subheader("Model")
     st.markdown(
         "- **XGBoost Tuned**\n"
-        "- Test MAE **483,00** kasus\n"
-        "- Test RMSE **729,33** kasus\n"
-        "- Test R2 **+0,1828**\n"
+        "- Test MAE **480,51** kasus\n"
+        "- Test RMSE **724,64** kasus\n"
+        "- Test R2 **+0,1932**\n"
         "- 38 fitur cuaca kausal\n"
         "- Horizon **+2 bulan**"
     )
@@ -337,7 +337,7 @@ with tab_importance:
     st.dataframe(table_imp, hide_index=True, width="stretch", height=440)
     st.caption(
         "Nilai gain dihitung langsung dari model yang dipakai demo. "
-        "rain_days_roll30, RH_avg_roll14_mean, dan RR_roll30_sum adalah fitur paling dominan."
+        "hari_hujan_30hari, kelembapan_rata2_14hari, dan total_hujan_30hari adalah fitur paling dominan."
     )
 
 with tab_about:
@@ -356,11 +356,11 @@ with tab_about:
 
 | Metrik | Nilai |
 |---|---:|
-| MAE | 483,00 |
-| RMSE | 729,33 |
-| R2 | +0,1828 |
-| MAPE | 99,38% |
-| Pearson r bulanan | 0,5674 |
+| MAE | 480,51 |
+| RMSE | 724,64 |
+| R2 | +0,1932 |
+| MAPE | 99,71% |
+| Pearson r bulanan | 0,5834 |
 
 **Keterbatasan.**
 1. Model hanya membaca cuaca, tanpa data kasus terkini, mobilitas, atau intervensi kesehatan.
