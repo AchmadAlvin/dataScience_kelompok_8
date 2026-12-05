@@ -1,0 +1,15 @@
+Model: DengueTabularResNet (PyTorch)
+======================================================================
+Layer (type)                              Output Shape         Param #
+----------------------------------------------------------------------
+Input (38 tabular)                        (None, 38)                 0
+Input Linear (38 -> 16)                   (None, 16)               624
+ResNetBlock 1 (LN + 2xLinear + SiLU)      (None, 16)               576
+Head LayerNorm + SiLU                     (None, 16)                32
+Output Linear (16 -> 1)                   (None, 1)                 17
+======================================================================
+Total params: 1,249
+Trainable params: 1,249
+Non-trainable params: 0
+Residual blocks: 1
+======================================================================

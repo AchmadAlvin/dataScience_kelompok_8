@@ -389,50 +389,69 @@ Evaluasi dilakukan secara eksklusif pada **Validation Set (`791` baris harian / 
 2. **Validasi Siklus Biologis Cuaca (*Feature Importance*):** Fitur meteorologi paling dominan berdasarkan *Average Gain* adalah **`rain_days_roll30`** (jumlah hari hujan 30 hari terakhir), **`Tn_roll60_mean`** (rata-rata suhu minimum 60 hari), **`RH_avg_roll30_mean`**, **`RH_avg_roll14_mean`**, dan **`Tavg_roll60_mean`**. Ini membuktikan bahwa XGBoost murni memanfaatkan dinamika cuaca 14–60 hari sebagai sinyal prediktor 2 bulan ke depan.
 3. **Penjelasan Ilmiah Pergeseran Distribusi (*COVID-19 Regime Shift*):** Nilai $R^2$ validasi yang masih negatif (`-1,9878`) terjadi karena rata-rata kasus pada *Training Set* (2010–2020) adalah **`718,62` kasus/bulan**, sedangkan *Validation Set* (Mei 2020 – Juni 2022) jatuh tepat di masa pandemi COVID-19 (PSBB/PPKM) ketika kasus turun separuhnya menjadi **`362,84` kasus/bulan** (bahkan 36–77 kasus pada akhir 2020). Karena XGBoost memprediksi murni dari `38` fitur cuaca tanpa mengetahui `dengue_prev_known`, model tetap memproyeksikan risiko musim hujan normal Jakarta (korelasi arah musiman bulanan positif: `Pearson r = 0,2346`), yang berpotensi sangat berguna saat menghadapi rezim pasca-pandemi/KLB pada *Test Set* (`2022-07` s.d. `2024-07`).
 
-### 6.3 Model 3 — Deep Learning: Tabular Residual Network (Tabular ResNet) `[M + O]`
+### 6.3 Model 3 - Deep Learning: Tabular Residual Network (Tabular ResNet) `[M + O]`
 
-Detail kode, training, dan output tersedia pada [`notebooks/04_deep_learning_design.ipynb`](notebooks/04_deep_learning_design.ipynb).
+Detail kode dan output tersedia pada [`notebooks/04_deep_learning_design.ipynb`](notebooks/04_deep_learning_design.ipynb) dan [`notebooks/05_deep_learning_optimization.ipynb`](notebooks/05_deep_learning_optimization.ipynb).
 
 #### 6.3.1 Deskripsi Model `[M]`
 
-- **Nama Model:** `DengueTabularResNet` — *Tabular Residual Network* (*causal tabular neural regressor*, Gorishniy et al., *NeurIPS 2021*).
-- **Jenis Deep Learning:** [x] Multilayer Perceptron / Tabular Residual Network (MLP-ResNet) — untuk data tabular non-time-series.
+- **Nama Model:** `DengueTabularResNet`, yaitu Tabular Residual Network untuk regresi tabular.
+- **Jenis Deep Learning:** [x] Multilayer Perceptron dengan koneksi residual (MLP-ResNet).
 - **Alasan Pemilihan:**
-  1. **Selaras dengan desain kausal Baseline & XGBoost:** Menerima input vektor **38 fitur meteorologi & kalender** (`[samples, 38]`) pada hari $t$ tanpa *sliding window* dan tanpa histori kasus DBD (`dengue_lag`), sehingga seluruh model dievaluasi secara setara pada fitur kausal yang sama.
-  2. **Koneksi residual (*skip connection*):** Setiap blok residual menghitung $h + \text{Block}(h)$ agar sinyal linear dari fitur dominan (`RH_avg_roll30_mean`, `Tavg_roll60_mean`, `month_sin`) tetap terjaga sembari mempelajari interaksi non-linear antar-indikator cuaca.
-  3. **Kapasitas kompak & ter-regularisasi:** Dirancang ringkas (`d_model=16`, `1` blok residual, `1.249` parameter) disertai *LayerNorm*, *SiLU*, *dropout* `0.3`, dan *weight decay* `0.1` untuk menekan risiko *overfitting* pada dataset ~125 rezim bulanan.
+  1. Baseline dan XGBoost memakai vektor 38 fitur cuaca pada hari $t$. Model deep learning memakai input yang sama agar perbandingan setara.
+  2. Koneksi residual menjaga sinyal linear dari fitur dominan sambil mempelajari interaksi non-linear antarfitur cuaca.
+  3. Model dibuat kecil dan diberi LayerNorm, SiLU, dropout, serta weight decay agar tidak mudah menghafal data.
+  4. Target tetap satu skalar kasus DBD bulan $t+2$, bukan peramalan rekursif multi-langkah.
 
 #### 6.3.2 Arsitektur, Hypothesis Space & Inductive Bias `[M]`
 
-- **Model family / arsitektur:** *Tabular Residual Network* (*Input Linear Projection* → *ResNetBlock* (*LayerNorm–Linear–SiLU–Dropout–Linear–Dropout* + *Skip*) → *Head LayerNorm–SiLU–Linear*).
-- **Hypothesis Space ($\mathcal{H}$):** himpunan fungsi kontinu ter-regularisasi pada ruang vektor tabular 38 dimensi:
+- **Model family:** Tabular Residual Network dengan urutan Input Linear, ResNetBlock, Head LayerNorm, SiLU, dan Output Linear.
+- **Hypothesis Space:** himpunan fungsi kontinu terregularisasi dari vektor 38 dimensi ke satu nilai kasus:
   $$\mathcal{H}=\left\lbrace f_\theta:\mathbb{R}^{38}\rightarrow\mathbb{R}\;\middle|\;\theta\in\Theta\right\rbrace$$
-- **Inductive Bias / Asumsi:**
-  1. **Tabular feature mixing dengan fitur lag eksplisit:** Setiap baris harian diproses sebagai vektor fitur tabular $x \in \mathbb{R}^{38}$, karena efek akumulasi cuaca 7–60 hari sudah dirangkum oleh fitur *rolling* pada Bab 5.2.
-  2. **Residual identity prior:** Jalur pintas (*skip connection*) menstabilkan propagasi gradien dan menjaga perilaku mendekati linear ter-regularisasi saat rasio sinyal-ke-derau rendah.
-  3. **Smooth activation & normalization (*SiLU* + *LayerNorm*):** Menjaga kestabilan aktivasi di tengah fitur curah hujan yang miring ekstrem (*zero-inflated*).
-
-**Deskripsi Layer:**
+- **Inductive Bias:**
+  1. Setiap baris harian diperlakukan sebagai vektor tabular. Efek akumulasi cuaca sudah diringkas oleh fitur rolling 7 sampai 60 hari pada Bab 5.
+  2. Skip connection menjaga aliran gradien dan mempertahankan komponen linear fitur utama.
+  3. LayerNorm dan SiLU menstabilkan aktivasi pada fitur curah hujan yang banyak bernilai nol.
 
 | Layer | Konfigurasi | Output Shape | Parameter |
 |---|---|---:|---:|
-| Input | 38 fitur meteorologi & siklikal | `(batch, 38)` | 0 |
-| Input Projection | `Linear(38 → 16)` | `(batch, 16)` | 624 |
-| Residual Block 1 | `LayerNorm(16)` + `Linear(16→16)` + `SiLU` + `Dropout(0.3)` + `Linear(16→16)` + `Dropout(0.3)` + Skip | `(batch, 16)` | 576 |
-| Head Norm & Act | `LayerNorm(16)` + `SiLU` | `(batch, 16)` | 32 |
-| Output Head | `Linear(16 → 1)` | `(batch, 1)` | 17 |
+| Input | 38 fitur cuaca | `(batch, 38)` | 0 |
+| Input Projection | Linear 38 ke 16 | `(batch, 16)` | 624 |
+| Residual Block 1 | LayerNorm, Linear 16 ke 16, SiLU, Dropout 0.3, Linear 16 ke 16, Dropout 0.3, skip | `(batch, 16)` | 576 |
+| Head Norm dan Act | LayerNorm, SiLU | `(batch, 16)` | 32 |
+| Output Head | Linear 16 ke 1 | `(batch, 1)` | 17 |
 | **Total** | | | **1.249** |
 
 #### 6.3.3 Input & Preprocessing Khusus `[M]`
 
-- **Input shape:** `(samples, 38)` — langsung berupa 38 fitur tabular meteorologi & siklikal tanpa *sliding window*.
-- **Standardisasi fitur:** memakai `StandardScaler` yang sudah di-*fit* eksklusif pada `X_train` di Bab 5.3; file `train_scaled.csv` dan `val_scaled.csv` dipakai langsung tanpa *fit* ulang.
-- **Standardisasi target:** `StandardScaler` di-*fit* hanya pada target *training*, lalu prediksi di-*inverse transform* sebelum metrik dihitung.
-- **Tanpa augmentasi & anti-leakage:** tidak ada augmentasi sintetis dan tidak ada pencampuran baris lintas split (`3.653` baris *train*, `791` baris *validation*). **Test set (`test.csv` / `test_scaled.csv`) tidak dimuat sama sekali.**
+- **Input shape:** `(samples, 38)`, langsung berupa 38 fitur tabular tanpa sliding window.
+- **Standardisasi fitur:** memakai `StandardScaler` yang sudah di-fit pada data training di Bab 5.3. File `train_scaled.csv` dan `val_scaled.csv` dipakai langsung tanpa fit ulang.
+- **Standardisasi target:** `StandardScaler` di-fit hanya pada target training, lalu prediksi dikembalikan ke satuan kasus sebelum metrik dihitung.
+- **Augmentasi:** tidak dipakai karena data cuaca dan target bulanan bersifat tetap.
+- **Anti-leakage:** tidak ada pencampuran baris antar split. Test set tidak dimuat pada notebook 04 dan 05.
 
-#### 6.3.5 Implementasi & Hasil Validasi `[M + O]`
+#### 6.3.4 Optimization: Konfigurasi Training `[O]`
 
-Model didefinisikan sebagai `DengueTabularResNet` (`nn.Module` PyTorch). Training memakai `MSELoss`, `AdamW(lr=5e-5, weight_decay=0.1)`, `batch_size=64`, maksimum 50 epoch (`min_epochs=10`), *early stopping* (`patience=12`, `min_delta=1e-4`), dan `ReduceLROnPlateau`.
+Konfigurasi final dipilih dari empat eksperimen pada validation set. Tabel konfigurasi:
+
+| Komponen | Nilai |
+|---|---|
+| Optimizer | AdamW |
+| Learning rate | `5e-5` |
+| Weight decay | `0.1` |
+| Loss | MSE pada target terstandardisasi |
+| Batch size | `64` |
+| Epoch maksimum | `50` |
+| Epoch minimum | `10` |
+| Early stopping | patience `12`, `min_delta=1e-4`, bobot terbaik dipulihkan |
+| Scheduler | `ReduceLROnPlateau`, factor `0.5`, patience `5` |
+| Dropout | `0.3` |
+| Device | CPU |
+| Platform | Windows 11, PyTorch `2.14.1+cpu` |
+
+#### 6.3.5 Implementasi `[M + O]`
+
+Model didefinisikan sebagai `nn.Module` PyTorch. Blok residual menghitung `x + Block(x)`, dengan `Block` berisi LayerNorm, dua Linear, SiLU, dan dua Dropout.
 
 ```python
 class ResNetBlock(nn.Module):
@@ -449,6 +468,7 @@ class ResNetBlock(nn.Module):
 
     def forward(self, x):
         return x + self.block(x)
+
 
 class DengueTabularResNet(nn.Module):
     def __init__(self, n_features=38, d_model=16, n_blocks=1, dropout=0.3):
@@ -467,15 +487,60 @@ class DengueTabularResNet(nn.Module):
         return self.head_out(h).squeeze(-1)
 ```
 
-| Evaluasi Split | MAE (kasus) | RMSE (kasus) | $R^2$ | MAPE (%) | Pearson $r$ |
-|---|---:|---:|---:|---:|---:|
-| **Training Set** (`3.653` baris) | `393,07` | `543,96` | `0,1866` | `111,26%` | — |
-| **Validation Harian** (`791` baris) | `372,04` | `435,18` | `-1,0890` | `305,86%` | `0,4718` |
-| **Validation Bulanan** (`26` bulan) | `362,67` | `425,52` | `-0,9873` | `302,99%` | `0,5299` |
+Training memakai `MSELoss`, `AdamW`, early stopping, dan `ReduceLROnPlateau`. Waktu training diukur dengan `time.perf_counter` dan hanya mencakup proses training.
 
-![Pelatihan dan Validasi Tabular ResNet](reports/figures/fig_15_resnet_val_training.png)
+#### 6.3.6 Training Process & Diagnosis Optimasi `[O]`
 
-Sanity check & temuan: **18 epoch** dijalankan (`train_loss` turun dari **1,2070** → **0,6947**), *best checkpoint* dicapai pada **epoch 6** (`val_loss = 0,5206`), dan Tabular ResNet mengungguli kedua model ML berbasis cuaca lain pada *Validation Set* (MAE `372,04` & RMSE `435,18` vs XGBoost Tuned RMSE `478,98` dan Ridge Tuned RMSE `479,61`), sekaligus mencatat korelasi arah musiman tertinggi (**Pearson $r = 0,5299$ bulanan**). Ringkasan arsitektur (`model.summary()`) tersimpan di [`reports/resnet_model_summary.txt`](reports/resnet_model_summary.txt).
+Empat konfigurasi dijalankan pada validation set yang sama. Pemilihan model memakai MAE validasi sebagai acuan utama dan RMSE sebagai pembanding. E1 memakai konfigurasi yang sama dengan notebook 04. Angka pada tabel ini berasal dari eksekusi ulang di notebook 05, sehingga berbeda sedikit dari hasil notebook 04.
+
+| Eksperimen | LR | Dropout | d_model | Batch | Parameter | Epoch | Best epoch | Train MAE | Val MAE | Val RMSE | Val R2 | Waktu (detik) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| E1 | `5e-5` | 0.3 | 16 | 64 | 1.249 | 18 | 6 | 392,86 | **371,30** | **434,26** | **-1,0802** | 2,08 |
+| E2 | `1e-4` | 0.3 | 16 | 64 | 1.249 | 15 | 3 | 392,27 | 372,37 | 435,99 | -1,0968 | 2,06 |
+| E3 | `5e-5` | 0.5 | 16 | 64 | 1.249 | 18 | 6 | 397,07 | 375,99 | 439,10 | -1,1268 | 2,25 |
+| E4 | `5e-5` | 0.3 | 32 | 32 | 3.521 | 14 | 2 | 380,36 | 469,66 | 562,77 | -2,4936 | 2,96 |
+
+![Loss dan MAE per Epoch Model Terbaik](reports/figures/fig_16_resnet_optimization_loss.png)
+
+![Perbandingan Validation antar Eksperimen](reports/figures/fig_17_resnet_optimization_comparison.png)
+
+**Hasil model terbaik (E1):**
+
+| Evaluasi | MAE | RMSE | R2 | MAPE |
+|---|---:|---:|---:|---:|
+| Training | 392,86 | 544,09 | 0,1863 | 110,97% |
+| Validation harian | 371,30 | 434,26 | -1,0802 | 305,43% |
+| Validation bulanan | 362,08 | 424,70 | -0,9797 | 302,59% |
+
+**Diagnosis:**
+1. **Learning rate.** E2 dengan `1e-4` mencapai bobot terbaik lebih cepat, pada epoch 3, tetapi MAE validasi sedikit lebih tinggi. `5e-5` pada E1 memberi hasil akhir yang lebih baik dan kurva validasi lebih stabil.
+2. **Dropout.** E3 dengan dropout 0.5 menaikkan MAE validasi menjadi 375,99. Dropout 0.3 sudah cukup untuk model kecil ini.
+3. **Kapasitas model.** E4 dengan `d_model=32` dan batch 32 menambah parameter menjadi 3.521, tetapi MAE validasi naik ke 469,66 dan R2 turun ke -2,4936. Bobot terbaik hanya pada epoch 2. Kapasitas tambahan tidak membantu karena data efektif hanya sekitar 120 bulan.
+4. **Konvergensi.** E1 mencapai val loss terendah pada epoch 6. Setelah itu val loss naik dan early stopping aktif pada epoch 18. Menambah epoch tidak memperbaiki hasil.
+5. **Overfitting dan pergeseran distribusi.** Train MAE 392,86 dan validation MAE 371,30. Nilai validasi lebih rendah karena rata-rata kasus validation jauh lebih kecil akibat COVID-19, bukan karena model lebih akurat. R2 train 0,1863 dan R2 validation -1,0802 menunjukkan model tidak mengikuti level kasus pada periode validation.
+6. **Kesimpulan.** E1 dipakai sebagai model final. Learning rate lebih tinggi mempercepat konvergensi tetapi tidak memperbaiki MAE. Dropout lebih besar dan model lebih lebar tidak membantu. Perbaikan berikutnya perlu menyasar pergeseran distribusi, bukan menambah kapasitas model.
+
+#### 6.3.7 Model Summary
+
+Model terbaik tersimpan di [`models/resnet_best.pt`](models/resnet_best.pt). Ringkasan arsitektur tersimpan di [`reports/resnet_best_model_summary.txt`](reports/resnet_best_model_summary.txt).
+
+```text
+Model: DengueTabularResNet (PyTorch)
+======================================================================
+Layer (type)                              Output Shape         Param #
+----------------------------------------------------------------------
+Input (38 tabular)                        (None, 38)                 0
+Input Linear (38 -> 16)                   (None, 16)               624
+ResNetBlock 1 (LN + 2xLinear + SiLU)      (None, 16)               576
+Head LayerNorm + SiLU                     (None, 16)                32
+Output Linear (16 -> 1)                   (None, 1)                17
+======================================================================
+Total params: 1,249
+Trainable params: 1,249
+Non-trainable params: 0
+Residual blocks: 1
+======================================================================
+```
 
 ---
 
@@ -496,7 +561,8 @@ project/
 │   ├── 03_model_design_advanced_ml.ipynb # [M] Model 2 - Advanced XGBoost (Bab 6.2)
 │   ├── 04_tuning_baseline_ml.ipynb       # [O] Tuning Varian Baseline Hold-out Val (Bab 6.1.6)
 │   ├── 04_tuning_advanced_ml.ipynb       # [O] Tuning & Overfitting Control XGBoost (Bab 6.2.4-6.2.5)
-│   └── 04_deep_learning_design.ipynb     # [M+O] Model 3 - Tabular ResNet, training & validasi (Bab 6.3)
+│   ├── 04_deep_learning_design.ipynb     # [M+O] Model 3 - Tabular ResNet, training awal (Bab 6.3)
+│   └── 05_deep_learning_optimization.ipynb # [O] Optimasi & diagnosis Model 3 (Bab 6.3.4-6.3.7)
 ├── src/
 │   └── build_dataset.py       # Skrip integrasi & unduh fallback dataset
 ├── models/
@@ -504,15 +570,18 @@ project/
 │   ├── baseline_model.pkl              # Artefak model baseline terlatih (Bab 6.1)
 │   ├── baseline_damped_tuned.json      # Konfigurasi JSON baseline damped tuned
 │   ├── baseline_ridge_tuned.pkl        # Artefak model Ridge linear baseline tuned
-│   ├── resnet_model.pt                 # Checkpoint PyTorch Tabular ResNet terbaik (Bab 6.3)
+│   ├── resnet_model.pt                 # Checkpoint Tabular ResNet awal (Bab 6.3.5)
+│   ├── resnet_best.pt                  # Checkpoint Tabular ResNet terbaik hasil optimasi (Bab 6.3.6)
 │   ├── xgboost_best.pkl                # Artefak model XGBoost validasi Bab 6.2
 │   ├── xgboost_best.json               # Konfigurasi JSON model XGBoost Bab 6.2
 │   ├── xgboost_tuned.pkl               # Artefak model XGBoost optimal Minggu 4 (Bab 6.2.4)
 │   └── xgboost_tuned.json              # Konfigurasi JSON model XGBoost optimal Minggu 4
 ├── reports/
-│   ├── figures/               # Grafik PNG hasil eksekusi notebook (fig_01 - fig_15)
-│   ├── resnet_model_summary.txt # Ringkasan arsitektur Tabular ResNet (checklist Minggu 4)
-│   └── resnet_val_evaluation.json # Metrik evaluasi Validation Set Tabular ResNet
+│   ├── figures/               # Grafik PNG hasil eksekusi notebook (fig_01 - fig_17)
+│   ├── resnet_model_summary.txt # Ringkasan arsitektur Tabular ResNet awal
+│   ├── resnet_best_model_summary.txt # Ringkasan arsitektur model terbaik
+│   ├── resnet_val_evaluation.json # Metrik evaluasi awal Tabular ResNet
+│   └── resnet_optimization_results.json # Hasil empat eksperimen optimasi
 ├── .gitignore
 ├── requirements.txt
 └── README.md
@@ -536,6 +605,7 @@ project/
    - `notebooks/04_tuning_baseline_ml.ipynb`
    - `notebooks/04_tuning_advanced_ml.ipynb`
    - `notebooks/04_deep_learning_design.ipynb`
+   - `notebooks/05_deep_learning_optimization.ipynb`
 
 ---
 
