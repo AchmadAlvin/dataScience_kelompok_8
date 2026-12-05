@@ -12,6 +12,7 @@
 | **Dosen Pengampu** | Gus Nanang Syaifuddiin, S.Kom., M.Kom. |
 | **Tahun Akademik** | 2026/2027, Semester Gasal (Semester 5) |
 | **Link Repository GitHub** | https://github.com/AchmadAlvin/dataScience_kelompok_8 |
+| **Demo Online (Streamlit)** | Aplikasi ada di `app.py`, jalankan dengan `streamlit run app.py`. Tautan hosting ditambahkan setelah deploy. |
 | **SDG yang Dipilih** | SDG 3: Kehidupan Sehat dan Sejahtera (Good Health and Well-being) |
 | **Target SDG Relevan** | Target 3.3: Mengakhiri epidemi AIDS, tuberkulosis, malaria, dan penyakit tropis terabaikan serta memerangi hepatitis, penyakit yang ditularkan melalui air, dan penyakit menular lainnya. |
 
@@ -775,10 +776,31 @@ project/
 │   ├── resnet_val_evaluation.json # Metrik evaluasi awal Tabular ResNet
 │   ├── resnet_optimization_results.json # Hasil empat eksperimen optimasi
 │   └── test_evaluation_results.json # Hasil evaluasi Test Set & iterasi Bab 7
+├── demo/
+│   ├── demo_lib.py            # Logika prediksi dan skenario what-if
+│   ├── demo_samples.csv       # 762 baris test untuk demo (203 KB)
+│   └── build_demo_data.py     # Skrip pembuat sampel demo
+├── app.py                     # Aplikasi Streamlit Model 2 XGBoost Tuned
 ├── .gitignore
 ├── requirements.txt
 └── README.md
 ```
+
+### Demo Online (Streamlit)
+
+Demo menyajikan Model 2 XGBoost Tuned, model terbaik pada Test Set menurut Bab 7.4 dan Bab 8.1.
+
+1. Jalankan dari root proyek:
+   ```bash
+   streamlit run app.py
+   ```
+2. Isi demo:
+   - **Prediksi Historis:** pilih bulan target, lihat prediksi, aktual, selisih, dan grafik 25 bulan.
+   - **Simulasi What-If:** ubah hari hujan, curah hujan, kelembapan, dan suhu minimum, lalu lihat perubahan prediksi.
+   - **Perbandingan Model:** tabel metrik lima model pada Test Set.
+   - **Feature Importance:** 12 fitur dengan gain tertinggi.
+3. Data demo diambil dari `data/processed/test.csv` dan disimpan sebagai `demo/demo_samples.csv` agar aplikasi bisa berjalan tanpa folder `data/` yang di-ignore Git. Untuk membangun ulang sampel, jalankan `python demo/build_demo_data.py`.
+4. Deploy ke Streamlit Community Cloud: pilih repository, branch `main`, dan file `app.py`.
 
 ### Cara Menjalankan Ulang (Reproducibility)
 
