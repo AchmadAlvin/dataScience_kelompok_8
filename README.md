@@ -12,7 +12,7 @@
 | **Dosen Pengampu** | Gus Nanang Syaifuddiin, S.Kom., M.Kom. |
 | **Tahun Akademik** | 2026/2027, Semester Gasal (Semester 5) |
 | **Link Repository GitHub** | https://github.com/AchmadAlvin/dataScience_kelompok_8 |
-| **Demo Online (Streamlit)** | Aplikasi ada di `app.py`, jalankan dengan `streamlit run app.py`. Tautan hosting ditambahkan setelah deploy. |
+| **Demo Online (Streamlit)** | https://dbd-xgboost-kelompok8.streamlit.app/ |
 | **SDG yang Dipilih** | SDG 3: Kehidupan Sehat dan Sejahtera (Good Health and Well-being) |
 | **Target SDG Relevan** | Target 3.3: Mengakhiri epidemi AIDS, tuberkulosis, malaria, dan penyakit tropis terabaikan serta memerangi hepatitis, penyakit yang ditularkan melalui air, dan penyakit menular lainnya. |
 
@@ -790,6 +790,8 @@ project/
 
 Demo menyajikan Model 2 XGBoost Tuned, model terbaik pada Test Set menurut Bab 7.4 dan Bab 8.1.
 
+Tautan demo: https://dbd-xgboost-kelompok8.streamlit.app/
+
 1. Jalankan dari root proyek:
    ```bash
    streamlit run app.py
@@ -800,7 +802,7 @@ Demo menyajikan Model 2 XGBoost Tuned, model terbaik pada Test Set menurut Bab 7
    - **Perbandingan Model:** tabel metrik lima model pada Test Set.
    - **Feature Importance:** 12 fitur dengan gain tertinggi.
 3. Data demo diambil dari `data/processed/test.csv` dan disimpan sebagai `demo/demo_samples.csv` agar aplikasi bisa berjalan tanpa folder `data/` yang di-ignore Git. Untuk membangun ulang sampel, jalankan `python demo/build_demo_data.py`.
-4. Deploy ke Streamlit Community Cloud: pilih repository, branch `main`, dan file `app.py`.
+4. Deploy ke Streamlit Community Cloud memakai repository ini, branch `main`, dan file `app.py`. Setiap push ke `main` memicu deploy ulang otomatis.
 
 ### Cara Menjalankan Ulang (Reproducibility)
 
