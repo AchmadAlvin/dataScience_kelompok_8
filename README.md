@@ -183,7 +183,7 @@ Detail kode dan output eksplorasi tersedia pada [`notebooks/01_learning_problem_
 
 ![Heatmap Korelasi Lag](reports/figures/fig_04_lag_correlation_heatmap.png)
 
-**Insight:** Cuaca 1 hari tunggal masih berisik (`curah_hujan` 1 hari hanya `0,177` pada `+2 bln`, `kelembapan` `0,362`), sedangkan ringkasan **rolling 30 hari** melonjak menjadi `kelembapan (Roll 30h) = 0,475`, `Hari Hujan (Roll 30h) = 0,458`, `RR_sum (Roll 30h) = 0,422`, dan `lama_penyinaran (Roll 30h) = -0,394`. Pada horizon **`+2 bulan`**, korelasi kasus DBD terakhir yang diketahui (`DBD Terakhir ym-1`) turun menjadi **`0,322`** — lebih lemah dibanding fitur cuaca!
+**Insight:** Cuaca 1 hari tunggal masih berisik (`curah_hujan` 1 hari hanya `0,177` pada `+2 bln`, `kelembapan` `0,362`), sedangkan ringkasan **rolling 30 hari** melonjak menjadi `kelembapan (Roll 30h) = 0,475`, `Hari Hujan (Roll 30h) = 0,458`, `total_hujan (Roll 30h) = 0,422`, dan `lama_penyinaran (Roll 30h) = -0,394`. Pada horizon **`+2 bulan`**, korelasi kasus DBD terakhir yang diketahui (`DBD Terakhir ym-1`) turun menjadi **`0,322`** — lebih lemah dibanding fitur cuaca!
 
 ---
 
@@ -292,7 +292,7 @@ Detail kode dan kurva tuning baseline tersedia pada [`notebooks/04_tuning_baseli
 
 ![Perbandingan RMSE Baseline Sebelum vs Sesudah Tuning](reports/figures/fig_14_baseline_tuning_comparison.png)
 
-- **Temuan:** Tuning $\alpha = 0,70$ pada *Damped Persistence* memangkas `Val RMSE` sebesar **`8,5%`** (dari `357,55` menjadi `327,19`). Pada pembanding linear multivariat (`Ridge`), regularisasi L2 optimal `alpha = 50.000` mengatasi multikolinearitas fitur *rolling* dan menurunkan `Val RMSE` sebesar **`43,1%`** (dari `843,51` menjadi `479,61`), namun masih tertinggal dari **XGBoost `RandomizedSearchCV`** (`Val RMSE = 487,94`, `Val MAE = 412,22`).
+- **Temuan:** Tuning $\alpha = 0,70$ pada *Damped Persistence* memangkas `Val RMSE` sebesar **`8,5%`** (dari `357,55` menjadi `327,19`). Pada pembanding linear multivariat (`Ridge`), regularisasi L2 optimal `alpha = 50.000` mengatasi multikolinearitas fitur *rolling* dan menurunkan `Val RMSE` sebesar **`43,1%`** (dari `843,51` menjadi `479,61`). Ridge unggul tipis pada `Val RMSE` (`479,61` vs `487,94`), tetapi XGBoost `RandomizedSearchCV` lebih rendah pada `Val MAE` (`412,22` vs `422,99`), sehingga hasil keduanya bercampur dan tidak bisa disebut Ridge tertinggal secara keseluruhan.
 
 ### 6.2 Model 2 — ML / Advanced Model
 
@@ -368,11 +368,11 @@ Detail eksperimen *hyperparameter tuning* dan analisis kontrol *overfitting* (Mi
 ![Perbandingan Skor Validation Set XGBoost](reports/figures/fig_12_xgboost_tuning_comparison.png)
 
 #### 6.2.5 Kontrol Overfitting [O]
-Karena setiap bulan target (`target_dengue_m2`) diulang pada ~30 baris harian, XGBoost default sangat rentan menghafal fluktuasi cuaca harian spesifik di masa latih (`Train R² = 0,9968`, `Val RMSE = 715,18`). Risiko *overfitting* dikendalikan secara sistematis melalui empat mekanisme yang diverifikasi langsung pada *Train* vs *Hold-out Validation Set*:
-1. **Pembatasan Jumlah Estimator & Laju Belajar Kecil (`n_estimators=23–30`, `learning_rate=0,03`):** Kurva pengujian menunjukkan bahwa menambah pohon di atas `20–30` terus menekan `Train RMSE` (`530,5` $\to$ `224,0`) tetapi menaikkan `Val RMSE` (`473,1` $\to$ `692,5`), sehingga pembatasan pohon krusial untuk mencegah *overfitting*.
-2. **Batas Minimum Bobot Daun (`min_child_weight=30–33`):** Memastikan setiap daun mewakili minimal ~1 blok bulan observasi harian dan tidak memecah hari-hari individual.
+Karena setiap bulan target (`target_dengue_m2`) diulang pada ~30 baris harian, XGBoost default sangat rentan menghafal fluktuasi cuaca harian spesifik di masa latih (`Train R² = 0,9969`, `Val RMSE = 755,13`). Risiko *overfitting* dikendalikan secara sistematis melalui empat mekanisme yang diverifikasi langsung pada *Train* vs *Hold-out Validation Set*:
+1. **Pembatasan Jumlah Estimator & Laju Belajar Kecil (`n_estimators=23–30`, `learning_rate=0,03`):** Kurva pengujian menunjukkan bahwa menambah pohon di atas `20–30` terus menekan `Train RMSE` (`532,0` $\to$ `224,0`) tetapi menaikkan `Val RMSE` (`477,0` $\to$ `691,7`), sehingga pembatasan pohon krusial untuk mencegah *overfitting*.
+2. **Batas Minimum Bobot Daun (`min_child_weight=20–33`):** Memastikan setiap daun mewakili minimal ~1 blok bulan observasi harian dan tidak memecah hari-hari individual.
 3. **Subsampling Baris & Fitur (`subsample=0,80–0,88`, `colsample_bytree=0,95–1,0`):** Mendiversifikasi struktur antar-pohon untuk mereduksi variansi model.
-4. **Regularisasi L1 & L2 Kuat (`reg_alpha=5,0`, `reg_lambda=50,0–100,0`):** Kurva regularisasi L2 membuktikan peningkatan `reg_lambda` dari `1,0` ke `100,0` secara konsisten menurunkan `Val RMSE` dari `608,29` menjadi `505,16` dan menyempitkan kesenjangan *Train–Validation*.
+4. **Regularisasi L1 & L2 Kuat (`reg_alpha=5,0`, `reg_lambda=50,0–100,0`):** Kurva regularisasi L2 membuktikan peningkatan `reg_lambda` dari `1,0` ke `200,0` secara konsisten menurunkan `Val RMSE` dari `594,5` menjadi `511,1` dan menyempitkan kesenjangan *Train–Validation*.
 
 ![Kurva Kontrol Overfitting XGBoost](reports/figures/fig_11_xgboost_overfitting_control.png)
 
@@ -638,6 +638,8 @@ Model 3 — DengueTabularResNet E1 (1.249 parameter, 38 fitur cuaca):
 
 *(Catatan waktu eksekusi: seluruh waktu diukur memakai `time.perf_counter()` pada CPU yang sama untuk 1× pelatihan pada `Train` `3.653` baris dan 1× inferensi batch pada `Test` `762` baris.)*
 
+**Catatan perbandingan:** `Naive` dan `Damped` memakai histori kasus DBD, sedangkan `Ridge`, `XGBoost`, dan `Tabular ResNet` memakai `38` fitur cuaca yang sama. Perbandingan algoritma yang setara adalah `Ridge` vs `XGBoost` vs `Tabular ResNet`, sedangkan `Naive` dan `Damped` berperan sebagai pembanding persistence.
+
 ![Perbandingan Metrik Test Set dan Generalization Gap](reports/figures/fig_20_test_comparison_bars.png)
 
 ### 7.4 Analisis Hasil
@@ -700,14 +702,14 @@ Berdasarkan temuan evaluasi `[P]`, dijalankan dua eksperimen umpan balik (`[L]` 
 | Tahap | Keputusan Kunci | Pelajaran Utama |
 |---|---|---|
 | **L — Learning Problem** | Merumuskan masalah sebagai *fixed-horizon causal tabular regression* (`+2 bulan`), memisahkan partisi berdasarkan blok bulan kronologis, dan merekayasa `38` fitur cuaca harian + *rolling* 7–60 hari tanpa `dengue_lag`. | *Random split* pada data harian berlabel bulanan menyebabkan *100% data leakage*; pemisahan kronologis per bulan menjaga integritas evaluasi meski *Test* belum tersentuh. |
-| **M — Model Design** | Menetapkan `Naive Persistence` sebagai tolok ukur dasar tanpa cuaca, `XGBoost` untuk interaksi ambang non-linear, dan mengganti `LSTM` (*time-series*) menjadi `DengueTabularResNet` (`1.249` parameter) agar seluruh model konsisten tabular kausal. | Menyamakan representasi input antarmodel (*causal tabular `38` fitur*) membuat perbandingan algoritma adil (*apple-to-apple*) dan menghindari kebingungan paradigma sekuensial. |
+| **M — Model Design** | Menetapkan `Naive Persistence` sebagai tolok ukur persistence berbasis histori kasus, `Ridge` sebagai pembanding linear dengan `38` fitur cuaca, `XGBoost` untuk interaksi ambang non-linear, dan mengganti `LSTM` (*time-series*) menjadi `DengueTabularResNet` (`1.249` parameter) agar model cuaca konsisten tabular kausal. | `Ridge`, `XGBoost`, dan `Tabular ResNet` memakai `38` fitur cuaca yang sama sehingga perbandingan algoritmanya adil (*apple-to-apple*). `Naive` dan `Damped` adalah pembanding persistence yang memakai histori kasus, jadi tidak dibaca sebagai satu ranking algoritma. |
 | **O — Optimization** | Melakukan *tuning* `GridSearchCV` / `RandomizedSearchCV` (`PredefinedSplit`) pada Baseline & XGBoost, serta 4 eksperimen optimasi (`E1–E4`) dengan `AdamW`, `Dropout`, `ReduceLROnPlateau`, dan *early stopping* pada Tabular ResNet. | Pada ~120 rezim bulan efektif, model lebih ringkas dengan regularisasi kuat (`XGB depth=5, n=23`; `ResNet d_model=16, 1 blok`) mengalahkan model berkapasitas besar. |
 | **P — Predict & Evaluate** | Mengevaluasi seluruh artefak terbekukan **sekali** pada *Test Set* (`2022-07` s.d. `2024-07`) memakai MAE, RMSE, $R^2$, MAPE, Pearson $r$, dan *timing*, lalu menjalankan 1 iterasi umpan balik transparan (`log1p(y)` & *Causal Hybrid `39` fitur*). | Model cuaca bangkit dari $R^2$ negatif di era COVID menjadi $R^2$ positif di *Test Set* (`+0,12` s.d. `+0,20`) dan mengalahkan *Naive*, tetapi puncak KLB `3.164` masih butuh konteks epidemiologis terkini. |
 
 ### 8.4 Kontribusi Proyek
 
 - **Manfaat Praktis:** Memberikan prototipe mesin prediktif `+2 bulan` berbasis data cuaca terbuka BMKG yang dapat membantu Dinas Kesehatan DKI Jakarta menjadwalkan intervensi preventif (fogging, Pemberantasan Sarang Nyamuk/PSN, sosialisasi puskesmas, dan kesiapan logistik rumah sakit) lebih awal sebelum puncak kasus terjadi.
-- **Kontribusi terhadap SDGs:** Mendukung secara tidak langsung pencapaian **SDG 3 Target 3.3** (*menanggulangi penyakit menular tropis seperti DBD*) melalui penyediaan sistem *decision-support* kuantitatif yang terukur (`Test RMSE` turun `28,3%` dibanding *Naive Baseline*). **Keterbatasan kontribusi:** model ini bersifat prediktif-pendukung, tidak mengukur efektivitas intervensi medis/kebijakan kesehatan, serta tidak mencakup faktor sosial-perilaku (mobilitas, PSN, atau serotipe virus).
+- **Kontribusi terhadap SDGs:** Mendukung secara tidak langsung pencapaian **SDG 3 Target 3.3** (*menanggulangi penyakit menular tropis seperti DBD*) melalui penyediaan sistem *decision-support* kuantitatif yang terukur (`Test RMSE` turun `28,8%` dibanding *Naive Baseline*). **Keterbatasan kontribusi:** model ini bersifat prediktif-pendukung, tidak mengukur efektivitas intervensi medis/kebijakan kesehatan, serta tidak mencakup faktor sosial-perilaku (mobilitas, PSN, atau serotipe virus).
 - **Pembelajaran yang Didapat:** Pentingnya disiplin *anti-leakage* sejak *data preparation*, keselarasan antara desain fitur dengan asumsi algoritma (*inductive bias*), pembacaan jujur atas *regime shift* pandemi, serta penggunaan *lifecycle feedback loop* berbasis analisis residual nyata.
 
 ---
