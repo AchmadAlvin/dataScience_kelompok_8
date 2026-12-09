@@ -4,6 +4,7 @@ Jalankan dari root proyek:
     streamlit run app.py
 """
 
+from datetime import date
 from pathlib import Path
 import hashlib
 import json
@@ -21,6 +22,13 @@ st.set_page_config(
     page_title="Demo Prediksi DBD +2 Bulan",
     page_icon=":material/health_and_safety:",
     layout="wide",
+)
+
+
+ST_WIDTH_KW = (
+    {"width": "stretch"}
+    if tuple(int(p) for p in st.__version__.split(".")[:2]) >= (1, 50)
+    else {"use_container_width": True}
 )
 
 
@@ -113,11 +121,11 @@ with st.sidebar:
     st.link_button(
         "Repository GitHub",
         "https://github.com/AchmadAlvin/dataScience_kelompok_8",
-        width="stretch",
+        **ST_WIDTH_KW,
     )
 
-tab_history, tab_whatif, tab_compare, tab_importance, tab_about = st.tabs(
-    ["Prediksi Historis", "Simulasi What-If", "Perbandingan Model", "Feature Importance", "Tentang"]
+tab_history, tab_whatif, tab_custom, tab_compare, tab_importance, tab_about = st.tabs(
+    ["Prediksi Historis", "Simulasi What-If", "Input Data Baru (2026)", "Perbandingan Model", "Feature Importance", "Tentang"]
 )
 
 with tab_history:
@@ -146,7 +154,7 @@ with tab_history:
             "Bulan target",
             colors=["#4C78A8", "#E45756"],
         ),
-        width="stretch",
+        **ST_WIDTH_KW,
     )
     st.caption(
         "Prediksi bulanan adalah rata-rata prediksi harian pada bulan target. "
@@ -158,7 +166,7 @@ with tab_history:
         table["Aktual"] = table["Aktual"].round(0)
         table["Prediksi"] = table["Prediksi"].round(0)
         table["Selisih absolut"] = table["Selisih absolut"].round(0)
-        st.dataframe(table, hide_index=True, width="stretch")
+        st.dataframe(table, hide_index=True, **ST_WIDTH_KW)
 
 with tab_whatif:
     st.subheader("Simulasi skenario cuaca")
@@ -258,6 +266,128 @@ with tab_whatif:
         "resmi dan belum memperhitungkan faktor non-cuaca seperti mobilitas, program PSN, atau serotipe virus."
     )
 
+with tab_custom:
+    st.subheader("Prediksi dari Input Cuaca Harian Baru (Contoh: 2026)")
+    st.write(
+        "Pilih tanggal observasi (misal **2026-09-01** → memprediksi bulan **2026-11**), "
+        "lalu isi parameter cuaca yang Anda temukan. **Jika ada parameter yang tidak tersedia di sumber data Anda** "
+        "(misalnya tidak ada `suhu_min`, `suhu_max`, `lama_penyinaran`, atau `angin_max`), **hapus centangnya** "
+        "agar kolom dinonaktifkan dan otomatis memakai rata-rata historis Jakarta pada bulan kalender yang sama."
+    )
+
+    c_date, c_freq = st.columns([1, 2])
+    obs_date = c_date.date_input(
+        "Tanggal input cuaca",
+        value=date(2026, 9, 1),
+        min_value=date(2010, 1, 1),
+        max_value=date(2030, 12, 31),
+        key="custom_obs_date",
+    )
+    hist_defaults = demo_lib.month_historical_defaults(samples, obs_date.month)
+
+    rain_freq_map = {
+        "Tidak Pernah (0 hari/minggu)": 0.0,
+        "Kering / Jarang (1 hari/minggu)": 1.0,
+        "Transisi (2 hari/minggu)": 2.0,
+        "Sedang (3 hari/minggu)": 3.0,
+        "Cukup Sering (4 hari/minggu)": 4.0,
+        "Musim Hujan (5 hari/minggu)": 5.0,
+        "Ekstrem (6 hari/minggu)": 6.0,
+        "Tiap Hari (7 hari/minggu)": 7.0,
+    }
+    rain_freq_label = c_freq.select_slider(
+        "Perkiraan frekuensi hujan 1–2 bulan terakhir",
+        options=list(rain_freq_map.keys()),
+        value="Kering / Jarang (1 hari/minggu)",
+        key="custom_rain_freq",
+    )
+    rain_days_week = rain_freq_map[rain_freq_label]
+
+    def optional_number(container, label: str, key: str, default_val: float, fallback_val: float, min_v: float, max_v: float, step_v: float = 0.1, enabled_default: bool = True) -> tuple[float, bool]:
+        use_it = container.checkbox(f"Isi {label}", value=enabled_default, key=f"use_{key}")
+        val = container.number_input(
+            label if use_it else f"{label} (otomatis historis bln {obs_date.month}: {fallback_val:.2f})",
+            min_value=min_v,
+            max_value=max_v,
+            value=round(default_val if use_it else fallback_val, 2),
+            step=step_v,
+            format="%.2f",
+            disabled=not use_it,
+            key=f"val_{key}",
+        )
+        return (float(val) if use_it else float(fallback_val)), use_it
+
+    col_left, col_right = st.columns(2)
+    in_suhu_min, used_smin = optional_number(col_left, "Suhu minimum harian (°C)", "suhu_min", hist_defaults["suhu_min"], hist_defaults["suhu_min"], 15.0, 35.0, 0.01, enabled_default=False)
+    in_suhu_max, used_smax = optional_number(col_left, "Suhu maksimum harian (°C)", "suhu_max", hist_defaults["suhu_max"], hist_defaults["suhu_max"], 20.0, 42.0, 0.01, enabled_default=False)
+    in_suhu_rata2, used_savg = optional_number(col_left, "Suhu rata-rata harian (°C)", "suhu_rata2", 31.66, hist_defaults["suhu_rata2"], 18.0, 40.0, 0.01, enabled_default=True)
+    in_kelembapan, used_hum = optional_number(col_left, "Kelembapan udara rata-rata (%)", "kelembapan", 59.01, hist_defaults["kelembapan"], 20.0, 100.0, 0.01, enabled_default=True)
+
+    in_curah_hujan, used_rain = optional_number(col_right, "Curah hujan harian (mm)", "curah_hujan", 0.0, hist_defaults["curah_hujan"], 0.0, 300.0, 0.01, enabled_default=True)
+    in_penyinaran, used_sun = optional_number(col_right, "Lama penyinaran matahari (jam/hari)", "penyinaran", hist_defaults["lama_penyinaran"], hist_defaults["lama_penyinaran"], 0.0, 12.0, 0.01, enabled_default=False)
+    in_angin_max, used_wmax = optional_number(col_right, "Kecepatan angin maksimum (m/s)", "angin_max", hist_defaults["angin_max"], hist_defaults["angin_max"], 0.0, 30.0, 0.01, enabled_default=False)
+    in_angin_rata2, used_wavg = optional_number(col_right, "Kecepatan angin rata-rata (m/s)", "angin_rata2", 0.86, hist_defaults["angin_rata2"], 0.0, 20.0, 0.01, enabled_default=True)
+
+    custom_row = demo_lib.build_row_from_daily_bmkg(
+        obs_date=obs_date,
+        suhu_min=in_suhu_min,
+        suhu_max=in_suhu_max,
+        suhu_rata2=in_suhu_rata2,
+        kelembapan=in_kelembapan,
+        curah_hujan=in_curah_hujan,
+        lama_penyinaran=in_penyinaran,
+        angin_max=in_angin_max,
+        angin_rata2=in_angin_rata2,
+        rain_days_per_week=rain_days_week,
+    )
+    custom_pred = float(demo_lib.predict_rows(model, custom_row, features)[0])
+    target_ym_str = demo_lib.target_month_plus2(obs_date)
+
+    used_count = sum([used_smin, used_smax, used_savg, used_hum, used_rain, used_sun, used_wmax, used_wavg])
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Bulan Input Cuaca", obs_date.strftime("%Y-%m"))
+    m2.metric("Bulan Target (+2 Bulan)", target_ym_str)
+    m3.metric("Prediksi Kasus DBD", f"{num(custom_pred)} kasus", help=f"Menggunakan {used_count}/8 parameter manual + {8-used_count} nilai historis bulan {obs_date.month}")
+
+    ref_df = pd.DataFrame(
+        {
+            "Acuan": [
+                "Rata-rata COVID (Val)",
+                "Rata-rata Train (Normal)",
+                "Rata-rata Test (2022-2024)",
+                f"Prediksi {target_ym_str}",
+            ],
+            "Kasus": [363.0, 719.0, 739.0, custom_pred],
+        }
+    )
+    ref_chart = (
+        alt.Chart(ref_df)
+        .mark_bar(size=55)
+        .encode(
+            x=alt.X("Acuan:N", sort=None, title=None, axis=alt.Axis(labelAngle=0)),
+            y=alt.Y("Kasus:Q", title="Jumlah Kasus Bulanan"),
+            color=alt.Color(
+                "Acuan:N",
+                scale=alt.Scale(range=["#9E9E9E", "#4C78A8", "#72B7B2", "#E45756"]),
+                legend=None,
+            ),
+            tooltip=["Acuan", alt.Tooltip("Kasus:Q", format=".0f")],
+        )
+        .properties(height=280)
+    )
+    st.altair_chart(ref_chart, **ST_WIDTH_KW)
+
+    with st.expander("Lihat 38 fitur hasil konversi otomatis yang masuk ke XGBoost"):
+        preview_feats = pd.DataFrame(
+            {"Fitur": features, "Nilai": [round(float(custom_row[f].iloc[0]), 4) for f in features]}
+        )
+        st.dataframe(preview_feats, hide_index=True, **ST_WIDTH_KW, height=360)
+
+    st.caption(
+        "Catatan: parameter yang dinonaktifkan otomatis diisi rata-rata historis Jakarta untuk bulan kalender yang sama. "
+        "Nilai rolling 7–60 hari diasumsikan sepola dengan kombinasi parameter aktif & historis tersebut."
+    )
+
 with tab_compare:
     st.subheader("Perbandingan model pada test set")
     comp = pd.DataFrame(test_data["test_comparison"])
@@ -314,7 +444,7 @@ with tab_compare:
             label_angle=0,
             x_order=order,
         ),
-        width="stretch",
+        **ST_WIDTH_KW,
     )
     st.caption(
         "XGBoost Tuned punya MAE dan RMSE terendah di antara model pada skema 38 fitur cuaca. "
@@ -335,14 +465,14 @@ with tab_importance:
         )
         .properties(height=380)
     )
-    st.altair_chart(importance_chart, width="stretch")
+    st.altair_chart(importance_chart, **ST_WIDTH_KW)
     table_imp = top.copy()
     table_imp["Gain"] = table_imp["Gain"].round(0).astype("int64")
     table_imp["Gain (%)"] = table_imp["Gain (%)"].round(2)
-    st.dataframe(table_imp, hide_index=True, width="stretch", height=440)
+    st.dataframe(table_imp, hide_index=True, **ST_WIDTH_KW, height=440)
     st.caption(
         "Nilai gain dihitung langsung dari model yang dipakai demo. "
-        "hari_hujan_30hari, kelembapan_rata2_14hari, dan total_hujan_30hari adalah fitur paling dominan."
+        "hari_hujan_30hari, kelembapan_rata2_14hari, dan suhu_min_rata2_60hari adalah fitur paling dominan."
     )
 
 with tab_about:
@@ -369,7 +499,7 @@ with tab_about:
 
 **Keterbatasan.**
 1. Model hanya membaca cuaca, tanpa data kasus terkini, mobilitas, atau intervensi kesehatan.
-2. Lonjakan KLB ekstrem 2024 masih sulit diikuti karena prediksi mentok di kisaran 800 sampai 1.091 kasus.
+2. Lonjakan KLB ekstrem 2024 masih sulit diikuti karena prediksi mentok di kisaran 800 sampai 1.012 kasus.
 3. Demo ini menampilkan performa pada periode test yang sudah dievaluasi, bukan sistem peringatan dini real-time.
 4. Iterasi umpan balik di Bab 7.5 (log1p dan fitur hibrida 39) tidak dipakai di demo ini karena model tersebut tidak disimpan sebagai artefak final.
         """
