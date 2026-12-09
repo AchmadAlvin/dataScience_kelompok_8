@@ -499,7 +499,7 @@ with tab_about:
 
 **Keterbatasan.**
 1. Model hanya membaca cuaca, tanpa data kasus terkini, mobilitas, atau intervensi kesehatan.
-2. Lonjakan KLB ekstrem 2024 masih sulit diikuti karena prediksi mentok di kisaran 800 sampai 1.012 kasus.
+2. Lonjakan KLB ekstrem 2024 masih sulit diikuti karena prediksi mentok di kisaran 850 sampai 1.012 kasus.
 3. Demo ini menampilkan performa pada periode test yang sudah dievaluasi, bukan sistem peringatan dini real-time.
 4. Iterasi umpan balik di Bab 7.5 (log1p dan fitur hibrida 39) tidak dipakai di demo ini karena model tersebut tidak disimpan sebagai artefak final.
         """
