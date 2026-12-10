@@ -1,7 +1,6 @@
 """Core logic for the Streamlit demo of the XGBoost Tuned model."""
 
 from pathlib import Path
-from datetime import date
 
 import numpy as np
 import pandas as pd
@@ -130,84 +129,3 @@ def gain_importance(model: xgb.XGBRegressor, features: list[str]) -> pd.DataFram
     total = table["Gain"].sum()
     table["Gain (%)"] = 0.0 if total == 0 else table["Gain"] / total * 100.0
     return table
-
-
-def target_month_plus2(obs_date: date | pd.Timestamp | str) -> str:
-    """Mengembalikan bulan target (+2 bulan) dari tanggal observasi cuaca."""
-    period = pd.Timestamp(obs_date).to_period("M") + 2
-    return str(period)
-
-
-def month_historical_defaults(samples: pd.DataFrame, month: int) -> dict[str, float]:
-    """Mengembalikan rata-rata historis Jakarta pada bulan kalender tertentu."""
-    sub = samples.loc[samples["date"].dt.month == int(month)]
-    if sub.empty:
-        sub = samples
-    cols = [
-        "suhu_min",
-        "suhu_max",
-        "suhu_rata2",
-        "kelembapan",
-        "curah_hujan",
-        "lama_penyinaran",
-        "angin_max",
-        "angin_rata2",
-    ]
-    defaults = {c: float(sub[c].mean()) for c in cols}
-    defaults["rain_days_per_week"] = float(round(sub["hari_hujan_7hari"].mean()))
-    return defaults
-
-
-def build_row_from_daily_bmkg(
-    obs_date: date | pd.Timestamp | str,
-    suhu_min: float,
-    suhu_max: float,
-    suhu_rata2: float,
-    kelembapan: float,
-    curah_hujan: float,
-    lama_penyinaran: float,
-    angin_max: float,
-    angin_rata2: float,
-    rain_days_per_week: float,
-) -> pd.DataFrame:
-    """Bangun 1 baris lengkap berisi 38 fitur dari input cuaca harian BMKG."""
-    ts = pd.Timestamp(obs_date)
-    month = ts.month
-    bulan_sin = float(np.sin(2.0 * np.pi * month / 12.0))
-    bulan_cos = float(np.cos(2.0 * np.pi * month / 12.0))
-
-    avg_rain_intensity = float(curah_hujan) if curah_hujan > 0 else (10.0 if rain_days_per_week > 0 else 0.0)
-
-    row: dict[str, float] = {
-        "suhu_min": float(suhu_min),
-        "suhu_max": float(suhu_max),
-        "suhu_rata2": float(suhu_rata2),
-        "kelembapan": float(kelembapan),
-        "curah_hujan": float(curah_hujan),
-        "lama_penyinaran": float(lama_penyinaran),
-        "angin_max": float(angin_max),
-        "angin_rata2": float(angin_rata2),
-        "bulan_sin": bulan_sin,
-        "bulan_cos": bulan_cos,
-    }
-
-    for window in RAIN_DAY_WINDOWS:
-        est_rain_days = float(np.clip(round(rain_days_per_week * (window / 7.0)), 0, window))
-        if curah_hujan > 0 and est_rain_days == 0:
-            est_rain_days = 1.0
-        est_rain_sum = float(curah_hujan + max(0.0, est_rain_days - (1.0 if curah_hujan > 0 else 0.0)) * avg_rain_intensity)
-        if est_rain_days == 0:
-            est_rain_sum = 0.0
-
-        row[f"suhu_rata2_{window}hari"] = float(suhu_rata2)
-        row[f"kelembapan_rata2_{window}hari"] = float(kelembapan)
-        row[f"total_hujan_{window}hari"] = est_rain_sum
-        row[f"hari_hujan_{window}hari"] = est_rain_days
-        row[f"penyinaran_rata2_{window}hari"] = float(lama_penyinaran)
-        row[f"angin_rata2_{window}hari"] = float(angin_rata2)
-
-        if window in (30, 60):
-            row[f"suhu_min_rata2_{window}hari"] = float(suhu_min)
-            row[f"suhu_max_rata2_{window}hari"] = float(suhu_max)
-
-    return pd.DataFrame([row])

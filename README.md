@@ -801,7 +801,6 @@ Tautan demo: https://dbd-xgboost-kelompok8.streamlit.app/
 2. Isi demo:
    - **Prediksi Historis:** pilih bulan target, lihat prediksi, aktual, selisih, dan grafik 25 bulan.
    - **Simulasi What-If:** ubah hari hujan, curah hujan, kelembapan, dan suhu minimum, lalu lihat perubahan prediksi.
-   - **Input Data Baru (2026):** masukkan tanggal observasi dan parameter cuaca harian BMKG (parameter yang tidak tersedia dapat dinonaktifkan untuk memakai rata-rata historis bulan kalender yang sama).
    - **Perbandingan Model:** tabel metrik lima model pada Test Set.
    - **Feature Importance:** 12 fitur dengan gain tertinggi.
 3. Data demo diambil dari `data/processed/test.csv` dan disimpan sebagai `demo/demo_samples.csv` agar aplikasi bisa berjalan tanpa folder `data/` yang di-ignore Git. Untuk membangun ulang sampel, jalankan `python demo/build_demo_data.py`.
